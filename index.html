@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WasteLume | Smart Waste & Odour Intelligence Cloud Monitor</title>
+    <title>WasteLume | Smart Waste &amp; Air Quality Cloud Monitor</title>
 
     <!-- External Libraries with fallback resilience -->
     <script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-app.js"></script>
@@ -13,7 +13,7 @@
     <meta name="theme-color" content="#2d6a4f">
 
     <!-- Project Custom Stylesheet -->
-    <link rel="stylesheet" href="style.css?v=2">
+    <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
@@ -28,11 +28,9 @@
     <div id="particle-container"></div>
 
     <!-- Intro Welcome Screen -->
-    <!-- Intro Welcome Screen -->
-    <!-- Intro Welcome Screen -->
     <section id="intro-page">
         <h1 class="intro-title">WasteLume</h1>
-        <p class="intro-sub">See what's inside, how full it is, and when to empty it</p>
+        <p class="intro-sub">Monitor bin fill level and changes in air-quality sensor response</p>
         <button class="start-btn" onclick="enterApp()">
             <span>Activate Dashboard</span>
             <span>&#9889;</span>
@@ -47,13 +45,13 @@
                 <span>WasteLume Cloud Monitor</span>
             </div>
             <div class="header-badges">
-                <div class="live-badge">
+                <div class="live-badge is-off" id="liveBadge">
                     <div class="live-dot"></div>
-                    <span id="syncStatus">Sensors Live & Synced</span>
+                    <span id="syncStatus">Waiting for Live Data</span>
                 </div>
                 <div class="fb-status-badge fb-status-warn" id="fbBadge" onclick="openFirebaseGuide()" title="Click for Firebase Setup Guide">
                     <span id="fbDot">⚠️</span>
-                    <span id="fbText">Checking Firebase...</span>
+                    <span id="fbText">Connecting to Firebase...</span>
                 </div>
             </div>
         </header>
@@ -61,10 +59,18 @@
         <!-- Navigation Tabs -->
         <nav>
             <button id="nav-dashboard" class="nav-active" onclick="showPage('dashboard')">📊 Dashboard</button>
-            <button id="nav-analytics" onclick="showPage('analytics')">📈 Gas & Fill Analytics</button>
-            <button id="nav-alerts" onclick="showPage('alerts')">⚠️ Health Warnings & Dispatch</button>
-            <button id="nav-compost" onclick="showPage('compost')">🌱 Decomposition & Compost</button>
+            <button id="nav-analytics" onclick="showPage('analytics')">📈 Gas &amp; Fill Analytics</button>
+            <button id="nav-alerts" onclick="showPage('alerts')">⚠️ Environmental Alerts</button>
+            <button id="nav-compost" onclick="showPage('compost')">🌱 Decomposition &amp; Compost</button>
         </nav>
+
+        <!-- Clear Live vs Simulation Indicator Banner -->
+        <div id="modeBanner" class="mode-banner mode-banner-off">
+            <span id="modeBannerText">📡 Waiting for live sensor readings from Firebase. Use the Simulation Test Bench below to preview example conditions.</span>
+            <button id="returnLiveBtn" class="mode-switch-btn" onclick="switchToLiveMode()" style="display: none;">
+                Switch to Live Sensor Data
+            </button>
+        </div>
 
         <!-- TAB 1: DASHBOARD -->
         <section id="dashboard" class="page active">
@@ -73,141 +79,124 @@
             <div class="cards">
                 <div class="card">
                     <h3>Fill Level</h3>
-                    <div class="value" id="level">60%</div>
-                    <div class="card-subtitle" id="fillStatusText">Distance sensor</div>
+                    <div class="value unavailable" id="level">Sensor Data Unavailable</div>
+                    <div class="card-subtitle" id="fillStatusText">Ultrasonic sensor reading</div>
                 </div>
                 <div class="card">
-                    <h3>Air Quality</h3>
-                    <div class="value" id="gas">190 PPM</div>
-                    <div class="card-subtitle" id="gasIndexText">Gas sensor reading</div>
+                    <h3>MQ-135 Gas Reading</h3>
+                    <div class="value unavailable" id="gas">Sensor Data Unavailable</div>
+                    <div class="card-subtitle" id="gasIndexText">Air-quality sensor reading</div>
                 </div>
                 <div class="card">
                     <h3>System State</h3>
-                    <div class="value mid" id="status">WARNING</div>
-                    <div class="card-subtitle" id="systemStatusDesc">Needs attention soon</div>
+                    <div class="value unavailable" id="status">Sensor Data Unavailable</div>
+                    <div class="card-subtitle" id="systemStatusDesc">Based on configured sensor rules</div>
                 </div>
                 <div class="card">
                     <h3>Total Weight</h3>
-                    <div class="value" id="weight">12.0 KG</div>
-                    <div class="card-subtitle" id="densityText">Estimated weight</div>
+                    <div class="value unavailable" id="weight">Sensor Data Unavailable</div>
+                    <div class="card-subtitle" id="densityText">Load sensor reading</div>
                 </div>
             </div>
 
             <!-- Fill Progress Bar -->
             <div class="progress-box">
-                <div class="progress" id="progress" style="width: 60%;"></div>
+                <div class="progress" id="progress" style="width: 0%;"></div>
             </div>
 
-            <!-- Waste Classification & Health Intelligence -->
+            <!-- Air Quality & Environmental Monitoring -->
             <div class="section-header">
                 <div>
-                    <h2>🧪 Atmospheric Waste & Odour Classification</h2>
-                    <p>Correlating gas levels, moisture, temperature, and weight to classify waste & evaluate human health risk</p>
+                    <h2>📡 Air Quality &amp; Environmental Monitoring</h2>
+                    <p>Monitoring changes in air quality and environmental conditions inside the waste bin.</p>
                 </div>
                 <div id="collectionBadgeWrapper">
-                    <span class="badge badge-warn" id="urgencyBadge">Dispatch: COLLECTION RECOMMENDED TODAY</span>
+                    <span class="badge badge-warn" id="urgencyBadge">Status: Sensor Data Unavailable</span>
                 </div>
             </div>
 
             <div class="intel-grid">
-                <!-- Waste Type Identifier Card -->
+                <!-- Air Quality Status Card -->
                 <div class="intel-card">
                     <div class="intel-header">
                         <div class="intel-title">
-                            <span>🏷️</span> Detected Waste Category
+                            <span>🌬️</span> Air Quality Status
                         </div>
-                        <span class="badge badge-safe" id="confidenceBadge">92% Match</span>
+                        <span class="badge badge-warn" id="airQualityBadge">Unavailable</span>
                     </div>
-                    <div class="waste-type-display">
-                        <div class="waste-icon-box" id="wasteIcon">🍎</div>
-                        <div class="waste-meta">
-                            <h4 id="wasteTypeName">Organic Wet Food Scraps</h4>
-                            <p id="wasteTypeDesc">Fruits, vegetables, bread, grains, and kitchen leftovers</p>
+                    <div style="margin: 10px 0 15px;">
+                        <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 4px;">
+                            MQ-135 Sensor Reading: <strong id="airQualityReading" style="color: var(--text-main);">Sensor Data Unavailable</strong>
                         </div>
+                        <h4 id="airQualityStatusTitle" style="font-size: 1.25rem; color: var(--text-main); font-weight: 800;">Sensor Data Unavailable</h4>
+                        <p id="airQualityDesc" style="font-size: 0.88rem; color: var(--text-muted); margin-top: 6px; line-height: 1.45;">
+                            Waiting for MQ-135 air-quality sensor readings from Firebase.
+                        </p>
                     </div>
-                    <div style="font-size: 0.85rem; color: var(--text-muted); background: rgba(0,0,0,0.03); padding: 10px 14px; border-radius: 12px;">
-                        <strong>Breakdown Stage: </strong><span id="decompStage">Active Fermentation (Acidic)</span>
+                    <div style="font-size: 0.82rem; color: var(--text-muted); background: rgba(0,0,0,0.03); padding: 10px 14px; border-radius: 12px;">
+                        <strong>Example Configured Thresholds (not health or gas concentration limits): </strong><span id="thresholdSummary">Configured raw-reading levels (not calibrated safety limits)</span>
                     </div>
                 </div>
 
-                <!-- Odour & Smell Characterization Card -->
+                <!-- Environmental Alert Card -->
                 <div class="intel-card">
                     <div class="intel-header">
                         <div class="intel-title">
-                            <span>👃</span> Smell Profile & Intensity
+                            <span>🛡️</span> Environmental Alert
                         </div>
-                        <span class="badge badge-warn" id="odourBadge">Odour: MEDIUM</span>
+                        <span class="badge badge-warn" id="envAlertBadge">Unavailable</span>
                     </div>
                     <div style="margin: 10px 0 15px;">
-                        <h4 id="smellTitle" style="font-size: 1.22rem; color: var(--text-main); font-weight: 800;">Sour / Fermenting Organic Odour</h4>
-                        <p id="smellDesc" style="font-size: 0.88rem; color: var(--text-muted); margin-top: 4px;">
-                            Acidic, vinegary, fermented smell from aerobic/anaerobic microbial activity.
+                        <h4 id="envAlertTitle" style="font-size: 1.22rem; color: var(--text-main); font-weight: 800;">Sensor Data Unavailable</h4>
+                        <p id="envAlertDesc" style="font-size: 0.88rem; color: #4a5568; margin-top: 6px; line-height: 1.45;">
+                            No live sensor readings received yet. Monitoring alerts activate when real or simulated sensor data is available.
                         </p>
                     </div>
-                    <div style="font-size: 0.85rem; color: var(--text-muted); background: rgba(0,0,0,0.03); padding: 10px 14px; border-radius: 12px;">
-                        <strong>Main Smell Source: </strong><span id="dominantCompound">Volatile Organic Acids & Mild Methane (CH₄)</span>
-                    </div>
-                </div>
-
-                <!-- Human Health Toxicity & Hazard Card -->
-                <div class="intel-card">
-                    <div class="intel-header">
-                        <div class="intel-title">
-                            <span>🛡️</span> Human Health & Toxicity
-                        </div>
-                        <span class="badge badge-warn" id="toxicityBadge">MILD IRRITANT / NON-TOXIC</span>
-                    </div>
-                    <div style="margin: 10px 0 15px;">
-                        <h4 id="healthTitle" style="font-size: 1.2rem; color: var(--warn-color); font-weight: 800;">Low Toxicity / Nuisance Odor</h4>
-                        <p id="healthDesc" style="font-size: 0.88rem; color: #4a5568; margin-top: 4px; line-height: 1.4;">
-                            Non-hazardous in ventilated spaces. Can cause mild nausea; rapidly breeds fruit flies and gnats.
-                        </p>
-                    </div>
-                    <div style="font-size: 0.85rem; color: var(--text-muted); background: rgba(0,0,0,0.03); padding: 10px 14px; border-radius: 12px;">
-                        <strong>What To Do: </strong><span id="actionRecommendation">Collect within 12-24 hours before odor and pest escalation.</span>
+                    <div style="font-size: 0.82rem; color: var(--text-muted); background: rgba(0,0,0,0.03); padding: 10px 14px; border-radius: 12px;">
+                        <strong>Recommended Action: </strong><span id="envActionNote">Check hardware connection or use Simulation Mode to preview alerts.</span>
                     </div>
                 </div>
             </div>
 
-            <!-- Intelligent Test Bench & Scenario Simulator -->
+            <!-- Simulation Test Bench -->
             <div class="control-panel">
-                <h3>🧪 System Control & Waste Test Bench</h3>
-                <p>Use these buttons to simulate different waste types and see how the monitor responds:</p>
+                <h3>🧪 System Control &amp; Simulation Test Bench (SIMULATION ONLY)</h3>
+                <p>Use these <strong>SIMULATION ONLY</strong> controls to demonstrate example sensor conditions and dashboard responses:</p>
                 
-                <div class="preset-title">1. Your Original Controls (Preserved & Enhanced):</div>
+                <div class="preset-title">1. Fill &amp; Gas Level Presets (SIMULATION ONLY):</div>
                 <div class="btn-group">
-                    <button class="btn-empty" onclick="manualSet(10, 40, 2)">🧹 Empty Bin </button>
-                    <button class="btn-half" onclick="manualSet(55, 160, 11)">⚖️ Half Full </button>
-                    <button class="btn-full" onclick="manualSet(95, 340, 24)">🚨 Full Alert </button>
-                    <button class="btn-sim" id="simBtn" onclick="toggleSimulation()">Simulation: ON</button>
+                    <button class="btn-empty" onclick="manualSet(0, 45, 0)">🧹 Empty Bin (Sim)</button>
+                    <button class="btn-half" onclick="manualSet(55, 175, 11)">⚖️ Half Full (Sim)</button>
+                    <button class="btn-full" onclick="manualSet(95, 320, 24)">🚨 Full Alert (Sim)</button>
+                    <button class="btn-sim" id="simBtn" onclick="toggleSimulation()">Simulation: OFF</button>
                 </div>
 
-                <div class="preset-title" style="margin-top: 18px;">2. Intelligent Waste & Smell Categories:</div>
+                <div class="preset-title" style="margin-top: 18px;">2. Example Scenario Presets (SIMULATION ONLY — Not Real Waste Detection):</div>
                 <div class="btn-group">
-                    <button class="btn-meat" onclick="applyWastePreset('meat')">🥩 Spoiled Meat </button>
-                    <button class="btn-organic" onclick="applyWastePreset('organic')">🍎 Wet Food Scraps </button>
-                    <button class="btn-toxic" onclick="applyWastePreset('chemical')">☣️ Chemical Spill </button>
-                    <button class="btn-recycle" onclick="applyWastePreset('recycle')">📦 Clean Recyclables </button>
-                    <button class="btn-compost" onclick="applyWastePreset('green')">🌿 Garden Waste</button>
+                    <button class="btn-meat" onclick="applyWastePreset('meat')">🥩 Spoiled Meat (Sim)</button>
+                    <button class="btn-organic" onclick="applyWastePreset('organic')">🍎 Wet Food Scraps (Sim)</button>
+                    <button class="btn-toxic" onclick="applyWastePreset('chemical')">☣️ Chemical Spill (Sim)</button>
+                    <button class="btn-recycle" onclick="applyWastePreset('recycle')">📦 Clean Recyclables (Sim)</button>
+                    <button class="btn-compost" onclick="applyWastePreset('green')">🌿 Garden Waste (Sim)</button>
                 </div>
 
                 <!-- Interactive Sliders -->
                 <div class="slider-grid">
                     <div class="slider-item">
-                        <label><span>Fill Level (%)</span><span id="lblLevel">60%</span></label>
-                        <input type="range" id="sliderLevel" min="0" max="100" value="60" oninput="onManualSlider()">
+                        <label><span>Simulated Fill Level (%)</span><span id="lblLevel">0%</span></label>
+                        <input type="range" id="sliderLevel" min="0" max="100" value="0" oninput="onManualSlider()">
                     </div>
                     <div class="slider-item">
-                        <label><span>Weight (KG)</span><span id="lblWeight">12.0 kg</span></label>
-                        <input type="range" id="sliderWeight" min="0" max="30" step="0.5" value="12.0" oninput="onManualSlider()">
+                        <label><span>Simulated Weight (KG)</span><span id="lblWeight">0.0 kg</span></label>
+                        <input type="range" id="sliderWeight" min="0" max="30" step="0.5" value="0" oninput="onManualSlider()">
                     </div>
                     <div class="slider-item">
-                        <label><span>Gas Level (PPM)</span><span id="lblGas">190 ppm</span></label>
-                        <input type="range" id="sliderGas" min="0" max="600" value="190" oninput="onManualSlider()">
+                        <label><span>Simulated MQ-135 Reading</span><span id="lblGas">45</span></label>
+                        <input type="range" id="sliderGas" min="0" max="600" value="45" oninput="onManualSlider()">
                     </div>
                     <div class="slider-item">
-                        <label><span>Moisture (%)</span><span id="lblMoisture">75%</span></label>
-                        <input type="range" id="sliderMoisture" min="10" max="95" value="75" oninput="onManualSlider()">
+                        <label><span>Simulated Moisture (%)</span><span id="lblMoisture">40%</span></label>
+                        <input type="range" id="sliderMoisture" min="10" max="95" value="40" oninput="onManualSlider()">
                     </div>
                 </div>
             </div>
@@ -217,8 +206,8 @@
         <section id="analytics" class="page">
             <div class="section-header">
                 <div>
-                    <h2>📈 Historical Gas & Odour Trends</h2>
-                    <p>See how gas levels and fill volume have changed over time.</p>
+                    <h2>📈 Gas &amp; Fill Analytics</h2>
+                    <p>Tracking ultrasonic fill percentage and MQ-135 sensor response over time.</p>
                 </div>
             </div>
             <div class="card" style="width: 100%; padding: 25px; margin-bottom: 25px; height: 320px;">
@@ -227,108 +216,99 @@
             
             <div class="cards">
                 <div class="card">
-                    <h3>Peak Gas Today</h3>
-                    <div class="value" id="analyticsPeakGas">190 PPM</div>
-                    <div class="card-subtitle">Highest gas reading today</div>
+                    <h3>Peak MQ-135 Reading</h3>
+                    <div class="value unavailable" id="analyticsPeakGas">Sensor Data Unavailable</div>
+                    <div class="card-subtitle">Highest recorded sensor value</div>
                 </div>
                 <div class="card">
-                    <h3>Main Smell Type</h3>
-                    <div class="value" id="analyticsDominant" style="font-size: 24px;">Volatile Organic Acids</div>
-                    <div class="card-subtitle">From the sensor</div>
+                    <h3>Air Quality Status</h3>
+                    <div class="value unavailable" id="analyticsDominant">Sensor Data Unavailable</div>
+                    <div class="card-subtitle">Based on configured MQ-135 rules</div>
                 </div>
                 <div class="card">
-                    <h3>Air Safety</h3>
-                    <div class="value mid" id="analyticsExposure" style="font-size: 24px;">MODERATE</div>
-                    <div class="card-subtitle">Is the air safe?</div>
+                    <h3>System State</h3>
+                    <div class="value unavailable" id="analyticsExposure">Sensor Data Unavailable</div>
+                    <div class="card-subtitle">Configured monitoring status</div>
                 </div>
             </div>
         </section>
 
-        <!-- TAB 3: HEALTH WARNINGS & CAMPUS DISPATCH -->
+        <!-- TAB 3: ENVIRONMENTAL ALERTS -->
         <section id="alerts" class="page">
             <div class="section-header">
                 <div>
-                    <h2>⚠️ Campus Waste & Environmental Health Warnings</h2>
-                    <p>What to do based on what's in the bin right now.</p>
+                    <h2>⚠️ Environmental Alerts &amp; Monitoring Log</h2>
+                    <p>General monitoring warnings triggered by ultrasonic and MQ-135 sensor thresholds.</p>
                 </div>
             </div>
 
             <div class="cards">
                 <div class="card">
-                    <h3>Odour Intensity</h3>
-                    <div class="value mid" id="odour">MEDIUM</div>
-                    <div class="card-subtitle">How strong is the smell?</div>
+                    <h3>Air Quality Status</h3>
+                    <div class="value unavailable" id="odour">Sensor Data Unavailable</div>
+                    <div class="card-subtitle">MQ-135 sensor threshold level</div>
                 </div>
                 <div class="card">
-                    <h3>Load Alert</h3>
-                    <div class="value" id="load">NORMAL</div>
-                    <div class="card-subtitle">How full is the bin?</div>
+                    <h3>Fill / Load Status</h3>
+                    <div class="value unavailable" id="load">Sensor Data Unavailable</div>
+                    <div class="card-subtitle">Ultrasonic &amp; weight status</div>
                 </div>
                 <div class="card">
-                    <h3>Danger Level</h3>
-                    <div class="value good" id="critical">NONE</div>
-                    <div class="card-subtitle">Auto-detected emergency</div>
+                    <h3>System Alert</h3>
+                    <div class="value unavailable" id="critical">Sensor Data Unavailable</div>
+                    <div class="card-subtitle">Configured rule trigger</div>
                 </div>
             </div>
 
-            <!-- Health Protocols Guidance -->
-            <div class="alert-card danger" id="protocolMeat" style="display: none;">
+            <!-- General Monitoring Alert Cards -->
+            <div class="alert-card danger" id="protocolAttention" style="display: none;">
                 <div class="alert-title-row">
-                    <h3>☣️ Spoiled Meat / Fish Detected! H₂S</h3>
-                    <span class="badge badge-danger">High Priority</span>
+                    <h3>🚨 Attention Required — High Sensor Response</h3>
+                    <span class="badge badge-danger">Attention Required</span>
                 </div>
                 <p>
-                    High concentrations of Hydrogen Sulfide (H₂S) and Ammonia (NH₃) produce intense "rotten egg" stenches and toxic bio-aerosols. 
-                    The strong smell can cause headaches, nausea, and eye irritation if you stay near the bin.
+                    Please inspect the bin and ensure adequate ventilation.
                 </p>
                 <ul class="alert-action-list">
-                    <li>🚨 <strong>Action:</strong> Empty the bin right away using gloves and sealed bags.</li>
-                    <li>💨 <strong>Ventilation:</strong> Open windows or doors near the bin area.</li>
-                    <li>🧼 <strong>Clean:</strong> Wash the inside of the bin with disinfectant after emptying.</li>
+                    <li>🔍 <strong>Inspect Bin:</strong> Check fill capacity and current bin contents.</li>
+                    <li>💨 <strong>Ventilation:</strong> Ensure adequate airflow around the dustbin location.</li>
+                    <li>🗑️ <strong>Service:</strong> Empty or clean the container if fill or gas readings remain high.</li>
                 </ul>
             </div>
 
-            <div class="alert-card toxic-border" id="protocolChemical" style="display: none;">
+            <div class="alert-card warn" id="protocolWarning" style="display: none;">
                 <div class="alert-title-row">
-                    <h3>⚠️ Chemical Inhalation & Flammability Hazard</h3>
-                    <span class="badge badge-toxic">Emergency Dispatch</span>
+                    <h3>⚠️ Warning — Elevated Sensor Response</h3>
+                    <span class="badge badge-warn">Warning</span>
                 </div>
                 <p>
-                    Volatile Organic Compounds (VOCs) or chemical solvents detected. Potential solvent fumes, battery leak, or unauthorized chemical disposal. 
-                    Inhalation can cause respiratory tract inflammation and central nervous system dizziness.
+                    An increase in gas sensor response or bin fill level has been detected. Monitoring is recommended.
                 </p>
                 <ul class="alert-action-list">
-                    <li>🚫 <strong>No flames:</strong> Keep lighters and matches away from the bin.</li>
-                    <li>🧤 <strong>Protect yourself:</strong> Wear gloves and cover your nose and mouth when handling this bin.</li>
-                    <li>🧪 <strong>Separate it:</strong> Do not mix with regular waste â€” keep it in a separate bag.</li>
-                </ul>
-            </div>
-
-            <div class="alert-card warn" id="protocolOrganic" style="display: block;">
-                <div class="alert-title-row">
-                    <h3>🍎 Food Waste Detected</h3>
-                    <span class="badge badge-warn">Routine Service</span>
-                </div>
-                <p>
-                    The bin has food scraps that are starting to break down. The smell is sour but not dangerous. If left too long, it will attract flies and pests.
-                </p>
-                <ul class="alert-action-list">
-                    <li>📅 <strong>Action:</strong> Try to empty the bin today to avoid bad smells and flies.</li>
-                    <li>🌱 <strong>Recommendation:</strong> Add some dry leaves or newspaper inside the bin to reduce the smell.</li>
+                    <li>📈 <strong>Monitor:</strong> Watch dashboard readings for further increases.</li>
+                    <li>📅 <strong>Schedule Check:</strong> Plan routine bin inspection or emptying if fill is rising.</li>
                 </ul>
             </div>
             
             <div class="alert-card" id="protocolSafe" style="display: none;">
                 <div class="alert-title-row">
-                    <h3>✅ All Campus Bins Safe & Operating Within Health Standards</h3>
-                    <span class="badge badge-safe">Normal Air</span>
+                    <h3>✅ Normal — System Operating Within Normal Range</h3>
+                    <span class="badge badge-safe">Normal</span>
                 </div>
-                <p>No harmful smells or dangerous gases detected. The bin is safe and working normally.</p>
+                <p>No unusual sensor response detected. Air-quality sensor reading and fill level are within configured normal ranges.</p>
+            </div>
+
+            <div class="alert-card" id="protocolUnavailable" style="display: block;">
+                <div class="alert-title-row">
+                    <h3>📡 Sensor Data Unavailable</h3>
+                    <span class="badge badge-warn">Waiting for Data</span>
+                </div>
+                <p>No live hardware readings are currently available from Firebase. Connect the NodeMCU unit or activate Simulation Mode in the Test Bench to demonstrate alert states.</p>
             </div>
 
             <div style="text-align: center; margin-top: 25px;">
                 <button class="start-btn" style="background: #2c3e50; margin-top: 0;" onclick="triggerManualDispatchAlert()">
-                    <span>🚨 Send Emergency Alert</span>
+                    <span>🔔 Trigger Test Alert Notification</span>
                 </button>
             </div>
         </section>
@@ -337,50 +317,50 @@
         <section id="compost" class="page">
             <div class="section-header">
                 <div>
-                    <h2>🌱 Compost & Microbial Decomposition Engine</h2>
-                    <p>Shows if the waste inside is suitable for composting.</p>
+                    <h2>🌱 Decomposition &amp; Compost Monitoring</h2>
+                    <p>Displays moisture and temperature readings when dedicated environmental sensors are connected.</p>
                 </div>
             </div>
 
             <div class="cards">
                 <div class="card">
                     <h3>Moisture Content</h3>
-                    <div class="value" id="moisture">75%</div>
-                    <div class="card-subtitle">Optimal range: 50% - 65%</div>
+                    <div class="value unavailable" id="moisture">Sensor Data Unavailable</div>
+                    <div class="card-subtitle">Displayed when moisture sensor data is available</div>
                 </div>
                 <div class="card">
                     <h3>Internal Temperature</h3>
-                    <div class="value" id="temp">30°C</div>
-                    <div class="card-subtitle">Bin temperature</div>
+                    <div class="value unavailable" id="temp">Sensor Data Unavailable</div>
+                    <div class="card-subtitle">Displayed when temperature sensor data is available</div>
                 </div>
                 <div class="card">
-                    <h3>Compost Health</h3>
-                    <div class="value good" id="health">OPTIMAL</div>
-                    <div class="card-subtitle" id="microbialSummary">Breaking down nicely</div>
+                    <h3>Environmental Condition</h3>
+                    <div class="value unavailable" id="health">Sensor Data Unavailable</div>
+                    <div class="card-subtitle" id="microbialSummary">Requires moisture &amp; temperature readings</div>
                 </div>
             </div>
 
             <div class="intel-card" style="margin-top: 20px;">
                 <div class="intel-header">
                     <div class="intel-title">
-                        <span>🔬</span> Can This Be Composted?
+                        <span>🔬</span> Sensor Availability &amp; Compost Notes
                     </div>
-                    <span class="badge badge-safe" id="compostSuitabilityBadge">Ready for Compost</span>
+                    <span class="badge badge-warn" id="compostSuitabilityBadge">Unavailable</span>
                 </div>
                 <p id="compostSuitabilityText" style="font-size: 0.95rem; color: #4a5568; line-height: 1.5; margin: 10px 0;">
-                    This waste can be safely composted. Great for gardens and plant beds!
+                    Sensor Data Unavailable — dedicated moisture and temperature sensors are not currently reporting live data.
                 </p>
             </div>
         </section>
     </div>
 
-    <!-- SMS Floating Alert Notification -->
+    <!-- Floating Alert Notification -->
     <div id="smsBox" class="sms-notification">
         <div class="sms-header">
-            <span>🚨 Campus Custodial Alert</span>
+            <span>🔔 WasteLume Monitoring Alert</span>
             <span style="cursor: pointer;" onclick="document.getElementById('smsBox').style.display='none'">✕</span>
         </div>
-        <div id="smsText" style="line-height: 1.4;">Emergency notification dispatched</div>
+        <div id="smsText" style="line-height: 1.4;">Notification message</div>
         <div class="sms-time" id="smsTime">Just now</div>
     </div>
 
@@ -392,25 +372,10 @@
                 <button class="close-modal-btn" onclick="closeFirebaseGuide()">✕</button>
             </div>
             <p style="font-size: 0.95rem; color: #4a5568; line-height: 1.5;">
-                Your dashboard is currently running in <strong>Full Local Simulation Mode</strong>. If you want your physical NodeMCU / ESP8266 to sync with this dashboard in real-time, your Firebase database requires public read/write rules.
+                The dashboard reads the existing <code>/wastelume</code> path. Check device connectivity and Firebase permissions if values do not arrive. Stored values do not, by themselves, verify that hardware is currently online.
             </p>
-            <div style="margin: 15px 0;">
-                <strong style="color: #2d3748; font-size: 0.9rem;">1. Go to your Firebase Console:</strong>
-                <p style="font-size: 0.88rem; color: #718096;">Navigate to <strong>Build > Realtime Database > Rules</strong>.</p>
-            </div>
-            <div>
-                <strong style="color: #2d3748; font-size: 0.9rem;">2. Paste these rules and click "Publish":</strong>
-                <div class="code-box">
-{<br>
-&nbsp;&nbsp;<span class="green">"rules"</span>: {<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="green">".read"</span>: <span style="color: #63b3ed;">true</span>,<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="green">".write"</span>: <span style="color: #63b3ed;">true</span><br>
-&nbsp;&nbsp;}<br>
-}
-                </div>
-            </div>
-            <p style="font-size: 0.88rem; color: #718096; margin-top: 10px;">
-                Once published, this dashboard will automatically sync live with your physical dustbin hardware!
+            <p style="font-size: 0.9rem; color: #4a5568; line-height: 1.5; margin-top: 15px;">
+                In Firebase Console, check Realtime Database data at <code>/wastelume</code> and review its access rules. Do not enable unrestricted public read/write access. Use appropriately scoped authenticated permissions for your project.
             </p>
             <button class="start-btn" style="width: 100%; justify-content: center; margin-top: 20px;" onclick="closeFirebaseGuide()">
                 Got It, Continue Dashboard
@@ -419,6 +384,6 @@
     </div>
 
     <!-- Project Custom Logic & Diagnostics -->
-    <script src="app.js"></script>
+    <script src="app.js?v=4"></script>
 </body>
 </html>

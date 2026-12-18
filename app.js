@@ -1,842 +1,932 @@
-        /* ==========================================================
-           1. SCIENTIFIC WASTE & ODOUR CLASSIFICATION DATABASE
-           ========================================================== */
-        const WASTE_PROFILES = {
-            MEAT_PROTEIN: {
-                key: "MEAT_PROTEIN",
-                name: "Spoiled Meat & Protein Waste",
-                icon: "🥩",
-                desc: "Animal protein putrefaction (poultry, fish, beef, dairy)",
-                dominant: "Hydrogen Sulfide (H₂S) & Ammonia (NH₃)",
-                smellTitle: "Severe Putrid & Rotten Egg Stench",
-                smellDesc: "Intense volatile sulfur & amine compounds with sharp stinging odor.",
-                odourLevel: "VERY HIGH",
-                toxicity: "HARMFUL / HIGH BACTERIAL RISK",
-                toxicityBadge: "badge-danger",
-                healthTitle: "Harmful to Humans (Airborne Irritant)",
-                healthDesc: "Can induce nausea, headaches, eye & respiratory tract irritation. High risk of pathogenic bacterial transmission.",
-                urgency: "CRITICAL IMMEDIATE COLLECTION",
-                urgencyBadge: "badge-danger",
-                actionRecommendation: "Collect bin within 2 hours. Ventilate area and disinfect container.",
-                compostVerdict: "UNSUITABLE FOR REGULAR COMPOST (Attracts vermin & causes anaerobic rot).",
-                compostBadge: "badge-danger",
-                isHarmful: true
-            },
-            ORGANIC_FOOD: {
-                key: "ORGANIC_FOOD",
-                name: "Organic Wet Food Scraps",
-                icon: "🍎",
-                desc: "Fruits, vegetables, bread, grains, and kitchen leftovers",
-                dominant: "Volatile Organic Acids & Mild Methane (CH₄)",
-                smellTitle: "Sour / Fermenting Organic Odour",
-                smellDesc: "Acidic, vinegary, fermented smell from aerobic/anaerobic microbial activity.",
-                odourLevel: "MEDIUM",
-                toxicity: "MILD IRRITANT / NON-TOXIC",
-                toxicityBadge: "badge-warn",
-                healthTitle: "Low Toxicity / Nuisance Odor",
-                healthDesc: "Non-hazardous in ventilated spaces. Can cause mild nausea; rapidly breeds fruit flies and gnats.",
-                urgency: "COLLECTION RECOMMENDED TODAY",
-                urgencyBadge: "badge-warn",
-                actionRecommendation: "Collect within 12-24 hours before odor and pest escalation.",
-                compostVerdict: "EXCELLENT COMPOST MATERIAL (High organic nitrogen & moisture).",
-                compostBadge: "badge-safe",
-                isHarmful: false
-            },
-            CHEMICAL_HAZARD: {
-                key: "CHEMICAL_HAZARD",
-                name: "Hazardous Chemical / Solvent Waste",
-                icon: "☣️",
-                desc: "Solvents, paints, cleaning detergents, battery leakage, or chemicals",
-                dominant: "Volatile Organic Compounds (VOCs) & Hydrocarbons",
-                smellTitle: "Acrid Solvent / Toxic Chemical Vapors",
-                smellDesc: "Sharp, pungent synthetic vapor; harsh chemical odor stinging nasal membranes.",
-                odourLevel: "HIGH",
-                toxicity: "TOXIC / HIGH HAZARD",
-                toxicityBadge: "badge-toxic",
-                healthTitle: "Dangerous / Toxic Inhalation Risk",
-                healthDesc: "Toxic vapors! Can cause acute dizziness, chemical inhalation injury, and mucous membrane damage. Potential fire hazard.",
-                urgency: "EMERGENCY HAZARD DISPATCH",
-                urgencyBadge: "badge-toxic",
-                actionRecommendation: "Do not breathe directly. Evacuate proximity and notify chemical safety officers.",
-                compostVerdict: "STRICTLY PROHIBITED (Will kill all compost microbes and contaminate soil).",
-                compostBadge: "badge-danger",
-                isHarmful: true
-            },
-            DRY_RECYCLABLE: {
-                key: "DRY_RECYCLABLE",
-                name: "Dry Clean Recyclables",
-                icon: "📦",
-                desc: "Clean paper, cardboard, PET plastics, aluminum cans, or glass",
-                dominant: "Ambient Clean Air (Zero volatile gas)",
-                smellTitle: "Neutral / Low Odour",
-                smellDesc: "Inert clean materials with no biological decomposition.",
-                odourLevel: "LOW",
-                toxicity: "SAFE / NON-TOXIC",
-                toxicityBadge: "badge-safe",
-                healthTitle: "Completely Safe for Humans",
-                healthDesc: "Zero hazardous gases or toxic volatile chemicals detected. Safe for long-term indoor occupancy.",
-                urgency: "ROUTINE COLLECTION",
-                urgencyBadge: "badge-safe",
-                actionRecommendation: "No rush; collect only when physical fill volume reaches 85%.",
-                compostVerdict: "NON-BIODEGRADABLE / SEPARATE RECYCLING REQUIRED.",
-                compostBadge: "badge-warn",
-                isHarmful: false
-            },
-            GREEN_WASTE: {
-                key: "GREEN_WASTE",
-                name: "Garden & Green Vegetation",
-                icon: "🌿",
-                desc: "Fallen leaves, grass clippings, weeds, and small twigs",
-                dominant: "Geosmin & Terpenes (Earthy compounds)",
-                smellTitle: "Earthy / Natural Compost Odour",
-                smellDesc: "Pleasant natural damp forest and soil fragrance.",
-                odourLevel: "LOW",
-                toxicity: "SAFE / BENEFICIAL",
-                toxicityBadge: "badge-safe",
-                healthTitle: "Safe & Natural",
-                healthDesc: "Completely harmless natural biological material.",
-                urgency: "ROUTINE GARDEN CYCLE",
-                urgencyBadge: "badge-safe",
-                actionRecommendation: "Ideal for outdoor composting pile.",
-                compostVerdict: "PREMIUM COMPOST BROWN/GREEN BALANCE.",
-                compostBadge: "badge-safe",
-                isHarmful: false
-            },
-            EMPTY_BIN: {
-                key: "EMPTY_BIN",
-                name: "Empty / Clean Receptacle",
-                icon: "🧹",
-                desc: "Sanitized container ready for waste disposal",
-                dominant: "Fresh Ambient Air",
-                smellTitle: "Clean & Odour-Free",
-                smellDesc: "No waste presence detected in the sensor chamber.",
-                odourLevel: "ZERO",
-                toxicity: "SAFE / STERILE",
-                toxicityBadge: "badge-safe",
-                healthTitle: "Optimal Air Quality",
-                healthDesc: "Container clean and ready for usage.",
-                urgency: "NO COLLECTION NEEDED",
-                urgencyBadge: "badge-safe",
-                actionRecommendation: "Normal standby monitoring.",
-                compostVerdict: "BIN IS CURRENTLY EMPTY.",
-                compostBadge: "badge-safe",
-                isHarmful: false
-            }
+/* ==========================================================
+   1. CONFIGURABLE SENSOR THRESHOLDS & VALIDATION HELPERS
+   ========================================================== */
+const SENSOR_THRESHOLDS = {
+    gasElevated: 150,      // Configurable MQ-135 threshold for Elevated status
+    gasHigh: 260,          // Configurable MQ-135 threshold for High status
+    fillWarning: 50,       // Configurable ultrasonic fill % for Warning
+    fillAttention: 85,     // Configurable ultrasonic fill % for Attention Required
+    weightHeavy: 15,       // Configurable load threshold (KG) for Heavy status
+    weightOverload: 22     // Configurable load threshold (KG) for Overload status
+};
+
+function hasValidNumber(val) {
+    return val !== undefined && val !== null && val !== "" && Number.isFinite(Number(val));
+}
+
+function normalizeTelemetry(raw) {
+    if (!raw || typeof raw !== "object") {
+        return { level: null, gas: null, weight: null, moisture: null, temp: null };
+    }
+    return {
+        level: hasValidNumber(raw.level) ? Number(raw.level) : null,
+        gas: hasValidNumber(raw.gas) ? Number(raw.gas) : null,
+        weight: hasValidNumber(raw.weight) ? Number(raw.weight) : null,
+        moisture: hasValidNumber(raw.moisture) ? Number(raw.moisture) : null,
+        temp: hasValidNumber(raw.temp) ? Number(raw.temp) : null
+    };
+}
+
+function hasAnyCoreSensor(telemetry) {
+    return telemetry.level !== null || telemetry.gas !== null || telemetry.weight !== null;
+}
+
+/* Evaluates Air Quality Status, Environmental Alert, and System State strictly from configured rules */
+function evaluateSensorStatus(telemetry) {
+    const { level, gas, weight } = telemetry;
+
+    // 1. Air Quality Status (MQ-135 sensor reading)
+    let airStatus = "Sensor Data Unavailable";
+    let airBadge = "Unavailable";
+    let airBadgeClass = "badge-warn";
+    let airTextClass = "unavailable";
+    let airDesc = "MQ-135 sensor data is currently unavailable.";
+
+    if (gas !== null) {
+        if (gas >= SENSOR_THRESHOLDS.gasHigh) {
+            airStatus = "High";
+            airBadge = "High";
+            airBadgeClass = "badge-danger";
+            airTextClass = "bad";
+            airDesc = "High gas response detected. Please inspect the dustbin.";
+        } else if (gas >= SENSOR_THRESHOLDS.gasElevated) {
+            airStatus = "Elevated";
+            airBadge = "Elevated";
+            airBadgeClass = "badge-warn";
+            airTextClass = "mid";
+            airDesc = "Increased gas response detected. Monitoring is recommended.";
+        } else {
+            airStatus = "Normal";
+            airBadge = "Normal";
+            airBadgeClass = "badge-safe";
+            airTextClass = "good";
+            airDesc = "Air-quality sensor reading is within the configured normal range.";
+        }
+    }
+
+    // 2. System State (derived from available Ultrasonic, MQ-135, and Weight rules)
+    let systemState = "Sensor Data Unavailable";
+    let systemClass = "unavailable";
+    let systemDesc = "Waiting for Firebase sensor readings";
+
+    if (hasAnyCoreSensor(telemetry)) {
+        const isHighGas = gas !== null && gas >= SENSOR_THRESHOLDS.gasHigh;
+        const isHighFill = level !== null && level >= SENSOR_THRESHOLDS.fillAttention;
+        const isOverload = weight !== null && weight >= SENSOR_THRESHOLDS.weightOverload;
+
+        const isElevGas = gas !== null && gas >= SENSOR_THRESHOLDS.gasElevated;
+        const isWarnFill = level !== null && level >= SENSOR_THRESHOLDS.fillWarning;
+        const isHeavyLoad = weight !== null && weight >= SENSOR_THRESHOLDS.weightHeavy;
+
+        if (isHighGas || isHighFill || isOverload) {
+            systemState = "Attention Required";
+            systemClass = "bad";
+            systemDesc = "Threshold exceeded — inspection recommended";
+        } else if (isElevGas || isWarnFill || isHeavyLoad) {
+            systemState = "Warning";
+            systemClass = "mid";
+            systemDesc = "Increased reading — monitoring recommended";
+        } else {
+            systemState = "Normal";
+            systemClass = "good";
+            systemDesc = "Sensor readings within normal range";
+        }
+    }
+
+    // 3. Environmental Alert (general monitoring messages only)
+    let envTitle = "Sensor Data Unavailable";
+    let envBadge = "Unavailable";
+    let envBadgeClass = "badge-warn";
+    let envTitleClass = "unavailable";
+    let envDesc = "Waiting for live sensor data from Firebase.";
+    let envAction = "Check hardware connection or use the Simulation Test Bench.";
+
+    if (systemState === "Attention Required") {
+        envTitle = "Attention Required";
+        envBadge = "Attention Required";
+        envBadgeClass = "badge-danger";
+        envTitleClass = "bad";
+        envDesc = "Please inspect the bin and ensure adequate ventilation.";
+        envAction = "Inspect the bin, check fill level, and ensure adequate ventilation.";
+    } else if (systemState === "Warning") {
+        envTitle = "Warning";
+        envBadge = "Warning";
+        envBadgeClass = "badge-warn";
+        envTitleClass = "mid";
+        envDesc = (gas !== null && gas >= SENSOR_THRESHOLDS.gasElevated)
+            ? "An increase in gas sensor response has been detected."
+            : "Bin fill level is elevated and approaching capacity.";
+        envAction = "Monitor readings and plan routine bin inspection.";
+    } else if (systemState === "Normal") {
+        envTitle = "Normal";
+        envBadge = "Normal";
+        envBadgeClass = "badge-safe";
+        envTitleClass = "good";
+        envDesc = "No unusual sensor response detected.";
+        envAction = "Normal monitoring active.";
+    }
+
+    return {
+        airStatus,
+        airBadge,
+        airBadgeClass,
+        airTextClass,
+        airDesc,
+        systemState,
+        systemClass,
+        systemDesc,
+        envTitle,
+        envBadge,
+        envBadgeClass,
+        envTitleClass,
+        envDesc,
+        envAction
+    };
+}
+
+/* ==========================================================
+   2. APPLICATION STATE (LIVE VS SIMULATION SEPARATION)
+   ========================================================== */
+let dataMode = "unavailable";      // "live" | "simulation" | "unavailable"
+let lastLiveTelemetry = null;      // Latest normalized real Firebase reading
+let isAutoSimulating = false;
+let simInterval = null;
+let simStepCounter = 0;
+
+let simTelemetry = {
+    level: 0,
+    gas: 45,
+    weight: 0,
+    moisture: 40,
+    temp: 24
+};
+
+function enterSimulationMode() {
+    if (dataMode !== "simulation") {
+        resetChartData();
+        peakGasLogged = null;
+    }
+    dataMode = "simulation";
+}
+
+function switchToLiveMode() {
+    isAutoSimulating = false;
+    if (simInterval) {
+        clearInterval(simInterval);
+        simInterval = null;
+    }
+    updateSimButtonUI();
+    resetChartData();
+    peakGasLogged = null;
+
+    if (lastLiveTelemetry && hasAnyCoreSensor(lastLiveTelemetry)) {
+        dataMode = "live";
+        renderUI(lastLiveTelemetry, "live");
+    } else {
+        dataMode = "unavailable";
+        renderUI(normalizeTelemetry(null), "unavailable");
+    }
+}
+
+function runSimulationStep() {
+    if (!isAutoSimulating) return;
+    simStepCounter += 1;
+    const phase = simStepCounter % 12;
+
+    if (phase < 4) {
+        simTelemetry = {
+            level: Math.min(45, 15 + phase * 8),
+            gas: 65 + phase * 18,
+            weight: Number((2.5 + phase * 1.5).toFixed(1)),
+            moisture: 45 + phase * 3,
+            temp: 25 + phase
         };
-
-        function diagnoseWasteState(telemetry) {
-            let { level, weight, gas, moisture, temp } = telemetry;
-            level = Number(level) || 0;
-            weight = Number(weight) || 0;
-            gas = Number(gas) || 0;
-            moisture = Number(moisture) || 35;
-            temp = Number(temp) || 24;
-
-            let effectiveGas = gas;
-            if (gas > 600) {
-                effectiveGas = Math.floor(gas * 0.5);
-            }
-
-            if (level < 15 && weight < 1.5 && effectiveGas < 70) {
-                return {
-                    profile: WASTE_PROFILES.EMPTY_BIN,
-                    h2s: "0.0",
-                    nh3: 0,
-                    ch4: 0,
-                    voc: Math.max(5, Math.floor(effectiveGas * 0.15)),
-                    confidence: 99
-                };
-            }
-
-            if (effectiveGas > 260 && moisture < 48) {
-                return {
-                    profile: WASTE_PROFILES.CHEMICAL_HAZARD,
-                    h2s: (Math.random() * 0.8).toFixed(1),
-                    nh3: Math.floor(effectiveGas * 0.1),
-                    ch4: Math.floor(effectiveGas * 0.08),
-                    voc: Math.floor(effectiveGas * 0.82),
-                    confidence: 94
-                };
-            }
-
-            if (effectiveGas > 190 && moisture >= 55 && temp >= 27) {
-                const h2sVal = (effectiveGas * 0.05 + Math.random() * 3).toFixed(1);
-                return {
-                    profile: WASTE_PROFILES.MEAT_PROTEIN,
-                    h2s: h2sVal,
-                    nh3: Math.floor(effectiveGas * 0.28),
-                    ch4: Math.floor(effectiveGas * 0.35),
-                    voc: Math.floor(effectiveGas * 0.32),
-                    confidence: 96
-                };
-            }
-
-            if (moisture >= 50 && effectiveGas >= 75) {
-                return {
-                    profile: WASTE_PROFILES.ORGANIC_FOOD,
-                    h2s: (Math.random() * 0.5).toFixed(1),
-                    nh3: Math.floor(effectiveGas * 0.12),
-                    ch4: Math.floor(effectiveGas * 0.45),
-                    voc: Math.floor(effectiveGas * 0.40),
-                    confidence: 92
-                };
-            }
-
-            if (moisture >= 45 && effectiveGas < 90) {
-                return {
-                    profile: WASTE_PROFILES.GREEN_WASTE,
-                    h2s: "0.0",
-                    nh3: Math.floor(effectiveGas * 0.08),
-                    ch4: Math.floor(effectiveGas * 0.30),
-                    voc: Math.floor(effectiveGas * 0.25),
-                    confidence: 90
-                };
-            }
-
-            return {
-                profile: WASTE_PROFILES.DRY_RECYCLABLE,
-                h2s: "0.0",
-                nh3: Math.floor(effectiveGas * 0.05),
-                ch4: Math.floor(effectiveGas * 0.08),
-                voc: Math.floor(effectiveGas * 0.2),
-                confidence: 95
-            };
-        }
-
-        /* ==========================================================
-           2. APPLICATION STATE & LOCAL-FIRST SIMULATION ENGINE
-           ========================================================== */
-        let isSimulating = true;
-        let simInterval = null;
-        let agingHourCounter = 14;
-        let currentTelemetry = {
-            level: 60,
-            gas: 190,
-            weight: 12.0,
-            moisture: 75,
-            temp: 30,
-            status: "WARNING"
+    } else if (phase < 8) {
+        simTelemetry = {
+            level: Math.min(82, 52 + (phase - 4) * 7),
+            gas: 165 + (phase - 4) * 22,
+            weight: Number((10.5 + (phase - 4) * 2.0).toFixed(1)),
+            moisture: 62 + (phase - 4) * 3,
+            temp: 28 + (phase - 4)
         };
+    } else {
+        simTelemetry = {
+            level: Math.min(96, 86 + (phase - 8) * 3),
+            gas: 270 + (phase - 8) * 25,
+            weight: Number((20.0 + (phase - 8) * 1.4).toFixed(1)),
+            moisture: 74,
+            temp: 32
+        };
+    }
 
-        function runOrganicAgingSimulationStep() {
-            agingHourCounter += 2;
+    enterSimulationMode();
+    syncSliderControls();
+    renderUI(simTelemetry, "simulation");
+}
 
-            if (agingHourCounter < 8) {
-                currentTelemetry.level = Math.min(88, currentTelemetry.level + 4);
-                currentTelemetry.weight = (parseFloat(currentTelemetry.weight) + 0.8).toFixed(1);
-                currentTelemetry.gas = Math.min(110, currentTelemetry.gas + 8);
-                currentTelemetry.moisture = 60;
-                currentTelemetry.temp = 25;
-            } else if (agingHourCounter < 20) {
-                currentTelemetry.level = Math.min(92, currentTelemetry.level + 3);
-                currentTelemetry.weight = (parseFloat(currentTelemetry.weight) + 0.5).toFixed(1);
-                currentTelemetry.gas = Math.min(230, currentTelemetry.gas + 18);
-                currentTelemetry.moisture = 74;
-                currentTelemetry.temp = 31;
-            } else if (agingHourCounter < 36) {
-                currentTelemetry.gas = Math.min(390, currentTelemetry.gas + 25);
-                currentTelemetry.moisture = 80;
-                currentTelemetry.temp = 36;
-                currentTelemetry.level = Math.min(95, currentTelemetry.level + 1);
+function updateSimButtonUI() {
+    const btn = document.getElementById("simBtn");
+    if (!btn) return;
+    if (isAutoSimulating) {
+        btn.innerHTML = "Simulation: ON";
+        btn.style.background = "#d97706";
+    } else {
+        btn.innerHTML = "Simulation: OFF";
+        btn.style.background = "#34495e";
+    }
+}
+
+function toggleSimulation() {
+    isAutoSimulating = !isAutoSimulating;
+    updateSimButtonUI();
+
+    if (isAutoSimulating) {
+        enterSimulationMode();
+        if (!simInterval) {
+            simInterval = setInterval(runSimulationStep, 3500);
+        }
+        runSimulationStep();
+    } else {
+        switchToLiveMode();
+    }
+}
+
+/* Simulation Preset Buttons (SIMULATION ONLY — Local Memory, Never Written to Firebase) */
+function manualSet(level, gas, weight) {
+    simTelemetry.level = Number(level);
+    simTelemetry.gas = Number(gas);
+    simTelemetry.weight = Number(weight);
+
+    if (gas >= SENSOR_THRESHOLDS.gasHigh) {
+        simTelemetry.moisture = 74;
+        simTelemetry.temp = 32;
+    } else if (gas >= SENSOR_THRESHOLDS.gasElevated) {
+        simTelemetry.moisture = 62;
+        simTelemetry.temp = 28;
+    } else {
+        simTelemetry.moisture = 38;
+        simTelemetry.temp = 24;
+    }
+
+    enterSimulationMode();
+    syncSliderControls();
+    renderUI(simTelemetry, "simulation");
+}
+
+function applyWastePreset(type) {
+    switch (type) {
+        case "meat":
+            simTelemetry = { level: 75, gas: 310, weight: 16.5, moisture: 78, temp: 33 };
+            break;
+        case "organic":
+            simTelemetry = { level: 60, gas: 185, weight: 12.0, moisture: 68, temp: 29 };
+            break;
+        case "chemical":
+            simTelemetry = { level: 40, gas: 380, weight: 6.8, moisture: 28, temp: 26 };
+            break;
+        case "recycle":
+            simTelemetry = { level: 45, gas: 45, weight: 4.2, moisture: 25, temp: 23 };
+            break;
+        case "green":
+            simTelemetry = { level: 40, gas: 70, weight: 6.5, moisture: 55, temp: 27 };
+            break;
+        case "empty":
+        default:
+            simTelemetry = { level: 0, gas: 35, weight: 0, moisture: 30, temp: 24 };
+            break;
+    }
+
+    enterSimulationMode();
+    syncSliderControls();
+    renderUI(simTelemetry, "simulation");
+}
+
+function onManualSlider() {
+    simTelemetry.level = parseInt(document.getElementById("sliderLevel").value, 10);
+    simTelemetry.weight = Number(parseFloat(document.getElementById("sliderWeight").value).toFixed(1));
+    simTelemetry.gas = parseInt(document.getElementById("sliderGas").value, 10);
+    simTelemetry.moisture = parseInt(document.getElementById("sliderMoisture").value, 10);
+
+    enterSimulationMode();
+    syncSliderControls();
+    renderUI(simTelemetry, "simulation");
+}
+
+function syncSliderControls() {
+    const slLevel = document.getElementById("sliderLevel");
+    const slWeight = document.getElementById("sliderWeight");
+    const slGas = document.getElementById("sliderGas");
+    const slMoisture = document.getElementById("sliderMoisture");
+
+    if (slLevel) slLevel.value = simTelemetry.level;
+    if (slWeight) slWeight.value = simTelemetry.weight;
+    if (slGas) slGas.value = simTelemetry.gas;
+    if (slMoisture) slMoisture.value = simTelemetry.moisture;
+
+    const l1 = document.getElementById("lblLevel");
+    const l2 = document.getElementById("lblWeight");
+    const l3 = document.getElementById("lblGas");
+    const l4 = document.getElementById("lblMoisture");
+
+    if (l1) l1.innerText = simTelemetry.level + "%";
+    if (l2) l2.innerText = simTelemetry.weight + " kg";
+    if (l3) l3.innerText = simTelemetry.gas;
+    if (l4) l4.innerText = simTelemetry.moisture + "%";
+}
+
+function setFirebaseBadge(isOk, text) {
+    const b = document.getElementById("fbBadge");
+    const d = document.getElementById("fbDot");
+    const t = document.getElementById("fbText");
+    if (!b) return;
+    if (isOk) {
+        b.className = "fb-status-badge fb-status-ok";
+        if (d) d.innerText = "🟢";
+        if (t) t.innerText = text;
+    } else {
+        b.className = "fb-status-badge fb-status-warn";
+        if (d) d.innerText = "⚠️";
+        if (t) t.innerText = text;
+    }
+}
+
+function updateModeIndicators(mode) {
+    const liveBadge = document.getElementById("liveBadge");
+    const syncStatus = document.getElementById("syncStatus");
+    const banner = document.getElementById("modeBanner");
+    const bannerText = document.getElementById("modeBannerText");
+    const returnBtn = document.getElementById("returnLiveBtn");
+
+    if (mode === "simulation") {
+        if (liveBadge) liveBadge.className = "live-badge is-sim";
+        if (syncStatus) syncStatus.innerText = "SIMULATION ONLY";
+        if (banner) banner.className = "mode-banner mode-banner-sim";
+        if (bannerText) {
+            bannerText.innerText = "⚠️ Simulation Mode – Displayed readings are simulated, not live hardware measurements.";
+        }
+        if (returnBtn) returnBtn.style.display = "inline-block";
+    } else if (mode === "live") {
+        if (liveBadge) liveBadge.className = "live-badge";
+        if (syncStatus) syncStatus.innerText = "FIREBASE SENSOR DATA";
+        if (banner) banner.className = "mode-banner mode-banner-live";
+        if (bannerText) {
+            bannerText.innerText = "🟢 Firebase Sensor Data – Showing values received from Firebase (hardware freshness not verified).";
+        }
+        if (returnBtn) returnBtn.style.display = "none";
+    } else {
+        if (liveBadge) liveBadge.className = "live-badge is-off";
+        if (syncStatus) syncStatus.innerText = "LIVE DATA UNAVAILABLE";
+        if (banner) banner.className = "mode-banner mode-banner-off";
+        if (bannerText) {
+            bannerText.innerText = "📡 Live Sensor Data Unavailable – Waiting for Firebase hardware readings. Use the Test Bench below for simulation.";
+        }
+        if (returnBtn) returnBtn.style.display = "none";
+    }
+}
+
+/* ==========================================================
+   3. UI RENDERING
+   ========================================================== */
+let peakGasLogged = null;
+let lastAlertTriggerTime = 0;
+
+function renderUI(rawTelemetry, modeOverride) {
+    const mode = modeOverride || dataMode;
+    const d = normalizeTelemetry(rawTelemetry);
+    const evalResult = evaluateSensorStatus(d);
+    const simTag = mode === "simulation" ? " (Simulated)" : "";
+
+    updateModeIndicators(mode);
+
+    // 1. Core Metrics
+    const elLevel = document.getElementById("level");
+    const elGas = document.getElementById("gas");
+    const elWeight = document.getElementById("weight");
+    const elProgress = document.getElementById("progress");
+    const elFillSub = document.getElementById("fillStatusText");
+    const elGasSub = document.getElementById("gasIndexText");
+    const elWeightSub = document.getElementById("densityText");
+
+    if (elLevel) {
+        if (d.level !== null) {
+            elLevel.innerText = d.level + "%";
+            elLevel.className = "value " + (d.level >= SENSOR_THRESHOLDS.fillAttention ? "bad" : d.level >= SENSOR_THRESHOLDS.fillWarning ? "mid" : "good");
+        } else {
+            elLevel.innerText = "Sensor Data Unavailable";
+            elLevel.className = "value unavailable";
+        }
+    }
+    if (elFillSub) elFillSub.innerText = d.level !== null ? "Ultrasonic sensor reading" + simTag : "Ultrasonic sensor data unavailable";
+
+    if (elGas) {
+        if (d.gas !== null) {
+            elGas.innerText = String(d.gas);
+            elGas.className = "value " + evalResult.airTextClass;
+        } else {
+            elGas.innerText = "Sensor Data Unavailable";
+            elGas.className = "value unavailable";
+        }
+    }
+    if (elGasSub) elGasSub.innerText = d.gas !== null ? "MQ-135 sensor reading" + simTag : "MQ-135 sensor data unavailable";
+
+    if (elWeight) {
+        if (d.weight !== null) {
+            elWeight.innerText = d.weight + " KG";
+            elWeight.className = "value " + (d.weight >= SENSOR_THRESHOLDS.weightOverload ? "bad" : d.weight >= SENSOR_THRESHOLDS.weightHeavy ? "mid" : "good");
+        } else {
+            elWeight.innerText = "Sensor Data Unavailable";
+            elWeight.className = "value unavailable";
+        }
+    }
+    if (elWeightSub) elWeightSub.innerText = (d.weight !== null ? "Load sensor reading" + simTag : "Load sensor not reporting");
+
+    if (elProgress) {
+        elProgress.style.width = d.level !== null ? Math.min(100, Math.max(0, d.level)) + "%" : "0%";
+    }
+
+    // System State Card
+    const statusEl = document.getElementById("status");
+    const sysDesc = document.getElementById("systemStatusDesc");
+    if (statusEl) {
+        statusEl.innerText = evalResult.systemState;
+        statusEl.className = "value " + evalResult.systemClass;
+    }
+    if (sysDesc) {
+        sysDesc.innerText = evalResult.systemDesc + (mode === "simulation" ? " (Simulation)" : "");
+    }
+
+    // Section Status Badge
+    const urgBadge = document.getElementById("urgencyBadge");
+    if (urgBadge) {
+        urgBadge.innerText = (mode === "simulation" ? "Simulated: " : "Status: ") + evalResult.systemState;
+        urgBadge.className = "badge " + evalResult.envBadgeClass;
+    }
+
+    // 2. Air Quality Status Card
+    const airBadge = document.getElementById("airQualityBadge");
+    const airReading = document.getElementById("airQualityReading");
+    const airTitle = document.getElementById("airQualityStatusTitle");
+    const airDesc = document.getElementById("airQualityDesc");
+    const threshSum = document.getElementById("thresholdSummary");
+
+    if (airBadge) {
+        airBadge.innerText = evalResult.airBadge;
+        airBadge.className = "badge " + evalResult.airBadgeClass;
+    }
+    if (airReading) {
+        airReading.innerText = d.gas !== null ? (d.gas + (mode === "simulation" ? " (Simulated)" : " (Firebase MQ-135)")) : "Sensor Data Unavailable";
+    }
+    if (airTitle) {
+        airTitle.innerText = evalResult.airStatus;
+        airTitle.className = evalResult.airTextClass;
+    }
+    if (airDesc) airDesc.innerText = evalResult.airDesc;
+    if (threshSum) {
+        threshSum.innerText = `Normal < ${SENSOR_THRESHOLDS.gasElevated} · Elevated ≥ ${SENSOR_THRESHOLDS.gasElevated} and < ${SENSOR_THRESHOLDS.gasHigh} · High ≥ ${SENSOR_THRESHOLDS.gasHigh} (user-configured raw sensor units, not calibrated limits)`;
+    }
+
+    // 3. Environmental Alert Card
+    const envBadge = document.getElementById("envAlertBadge");
+    const envTitle = document.getElementById("envAlertTitle");
+    const envDesc = document.getElementById("envAlertDesc");
+    const envAction = document.getElementById("envActionNote");
+
+    if (envBadge) {
+        envBadge.innerText = evalResult.envBadge;
+        envBadge.className = "badge " + evalResult.envBadgeClass;
+    }
+    if (envTitle) {
+        envTitle.innerText = evalResult.envTitle;
+        envTitle.className = evalResult.envTitleClass;
+    }
+    if (envDesc) envDesc.innerText = evalResult.envDesc;
+    if (envAction) envAction.innerText = evalResult.envAction;
+
+    // 4. Alerts Tab Indicators & Cards
+    const elOdour = document.getElementById("odour");
+    const elLoad = document.getElementById("load");
+    if (elOdour) {
+        elOdour.innerText = evalResult.airStatus;
+        elOdour.className = "value " + evalResult.airTextClass;
+    }
+    if (elLoad) {
+        if (d.level === null && d.weight === null) {
+            elLoad.innerText = "Sensor Data Unavailable";
+            elLoad.className = "value unavailable";
+        } else if ((d.weight !== null && d.weight >= SENSOR_THRESHOLDS.weightOverload) || (d.level !== null && d.level >= SENSOR_THRESHOLDS.fillAttention)) {
+            elLoad.innerText = "HIGH / FULL";
+            elLoad.className = "value bad";
+        } else if ((d.weight !== null && d.weight >= SENSOR_THRESHOLDS.weightHeavy) || (d.level !== null && d.level >= SENSOR_THRESHOLDS.fillWarning)) {
+            elLoad.innerText = "ELEVATED";
+            elLoad.className = "value mid";
+        } else {
+            elLoad.innerText = "NORMAL";
+            elLoad.className = "value good";
+        }
+    }
+
+    const critBox = document.getElementById("critical");
+    if (critBox) {
+        if (evalResult.systemState === "Sensor Data Unavailable") {
+            critBox.innerText = "Sensor Data Unavailable";
+            critBox.className = "value unavailable";
+        } else if (evalResult.systemState === "Attention Required") {
+            critBox.innerText = "ATTENTION REQUIRED";
+            critBox.className = "value flash-red";
+        } else if (evalResult.systemState === "Warning") {
+            critBox.innerText = "WARNING";
+            critBox.className = "value mid";
+        } else {
+            critBox.innerText = "NORMAL";
+            critBox.className = "value good";
+        }
+    }
+
+    const pAtt = document.getElementById("protocolAttention");
+    const pWarn = document.getElementById("protocolWarning");
+    const pSafe = document.getElementById("protocolSafe");
+    const pUnavail = document.getElementById("protocolUnavailable");
+
+    if (pAtt) pAtt.style.display = evalResult.systemState === "Attention Required" ? "block" : "none";
+    if (pWarn) pWarn.style.display = evalResult.systemState === "Warning" ? "block" : "none";
+    if (pSafe) pSafe.style.display = evalResult.systemState === "Normal" ? "block" : "none";
+    if (pUnavail) pUnavail.style.display = evalResult.systemState === "Sensor Data Unavailable" ? "block" : "none";
+
+    // 5. Compost / Environmental Tab (Only show real moisture/temp when present, or simulated when in simulation mode)
+    const elMoist = document.getElementById("moisture");
+    const elTemp = document.getElementById("temp");
+    const healthEl = document.getElementById("health");
+    const elMDesc = document.getElementById("microbialSummary");
+    const elCBadge = document.getElementById("compostSuitabilityBadge");
+    const elCText = document.getElementById("compostSuitabilityText");
+
+    if (elMoist) {
+        if (d.moisture !== null) {
+            elMoist.innerText = d.moisture + "%";
+            elMoist.className = "value " + (d.moisture < 45 || d.moisture > 78 ? "mid" : "good");
+        } else {
+            elMoist.innerText = "Sensor Data Unavailable";
+            elMoist.className = "value unavailable";
+        }
+    }
+    if (elTemp) {
+        if (d.temp !== null) {
+            elTemp.innerText = d.temp + "°C";
+            elTemp.className = "value " + (d.temp > 40 ? "mid" : "good");
+        } else {
+            elTemp.innerText = "Sensor Data Unavailable";
+            elTemp.className = "value unavailable";
+        }
+    }
+
+    if (d.moisture !== null && d.temp !== null) {
+        let envCond = "NORMAL";
+        let envCondClass = "good";
+        let envCondDesc = "Moisture and temperature within typical range" + simTag;
+        if (d.moisture < 45) {
+            envCond = "LOW MOISTURE";
+            envCondClass = "mid";
+            envCondDesc = "Dry reading (< 45%)" + simTag;
+        } else if (d.moisture > 78) {
+            envCond = "HIGH MOISTURE";
+            envCondClass = "mid";
+            envCondDesc = "Wet reading (> 78%)" + simTag;
+        }
+        if (d.temp > 42) {
+            envCond = "ELEVATED TEMP";
+            envCondClass = "mid";
+            envCondDesc = "Elevated temperature (> 42°C)" + simTag;
+        }
+
+        if (healthEl) {
+            healthEl.innerText = envCond;
+            healthEl.className = "value " + envCondClass;
+        }
+        if (elMDesc) elMDesc.innerText = envCondDesc;
+        if (elCBadge) {
+            elCBadge.innerText = mode === "simulation" ? "Simulated Preview" : "Sensors Active";
+            elCBadge.className = "badge " + (mode === "simulation" ? "badge-warn" : "badge-safe");
+        }
+        if (elCText) {
+            elCText.innerText = mode === "simulation"
+                ? "Simulation Mode: Showing example moisture and temperature values for demonstration."
+                : "Live moisture and temperature sensor readings received from hardware.";
+        }
+    } else {
+        if (healthEl) {
+            healthEl.innerText = "Sensor Data Unavailable";
+            healthEl.className = "value unavailable";
+        }
+        if (elMDesc) elMDesc.innerText = "Requires moisture & temperature readings";
+        if (elCBadge) {
+            elCBadge.innerText = "Unavailable";
+            elCBadge.className = "badge badge-warn";
+        }
+        if (elCText) {
+            elCText.innerText = "Sensor Data Unavailable — dedicated moisture and temperature sensors are not currently reporting live data.";
+        }
+    }
+
+    // 6. Analytics Updates
+    if (d.gas !== null) {
+        if (peakGasLogged === null || d.gas > peakGasLogged) {
+            peakGasLogged = d.gas;
+        }
+    }
+    const elPeak = document.getElementById("analyticsPeakGas");
+    const elDomA = document.getElementById("analyticsDominant");
+    const expEl = document.getElementById("analyticsExposure");
+
+    if (elPeak) {
+        if (peakGasLogged !== null) {
+            elPeak.innerText = String(peakGasLogged);
+            elPeak.className = "value " + (peakGasLogged >= SENSOR_THRESHOLDS.gasHigh ? "bad" : peakGasLogged >= SENSOR_THRESHOLDS.gasElevated ? "mid" : "good");
+        } else {
+            elPeak.innerText = "Sensor Data Unavailable";
+            elPeak.className = "value unavailable";
+        }
+    }
+    if (elDomA) {
+        elDomA.innerText = evalResult.airStatus;
+        elDomA.className = "value " + evalResult.airTextClass;
+    }
+    if (expEl) {
+        expEl.innerText = evalResult.systemState;
+        expEl.className = "value " + evalResult.systemClass;
+    }
+
+    // Push to chart ONLY if valid real or simulated readings exist
+    if (mode !== "unavailable" && (d.level !== null || d.gas !== null)) {
+        pushChartData(d.level, d.gas);
+    }
+
+    // Debounced Monitoring Alerts (General messages only, clearly tagged in simulation)
+    const now = Date.now();
+    if (mode !== "unavailable" && now - lastAlertTriggerTime > 12000) {
+        const prefix = mode === "simulation" ? "[SIMULATION] " : "";
+        if (evalResult.systemState === "Attention Required") {
+            showSMS(`${prefix}⚠️ Attention Required: High sensor response or near-full bin detected. Please inspect the bin.`);
+            lastAlertTriggerTime = now;
+        }
+    }
+}
+
+/* ==========================================================
+   4. FIREBASE CONFIGURATION & FAILSAFE REALTIME LISTENER
+   ========================================================== */
+const firebaseConfig = {
+    apiKey: "AIzaSyCfS98c3xLnrT50xz9CxNedKLgpkweKE0U",
+    authDomain: "wastelume-31f7c.firebaseapp.com",
+    databaseURL: "https://wastelume-31f7c-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "wastelume-31f7c"
+};
+
+let db = null;
+let firebaseAvailable = false;
+
+try {
+    if (typeof firebase !== "undefined") {
+        firebase.initializeApp(firebaseConfig);
+        db = firebase.database();
+        firebaseAvailable = true;
+        setFirebaseBadge(false, "Connecting to Firebase...");
+
+        db.ref("wastelume").on("value", snap => {
+            const raw = snap.val();
+            const normalized = normalizeTelemetry(raw);
+
+            if (raw && hasAnyCoreSensor(normalized)) {
+                setFirebaseBadge(true, "Firebase: Readings Received");
+                lastLiveTelemetry = normalized;
+
+                // Only update dashboard automatically if NOT in simulation mode
+                if (dataMode !== "simulation") {
+                    dataMode = "live";
+                    renderUI(lastLiveTelemetry, "live");
+                }
             } else {
-                agingHourCounter = 0;
-                currentTelemetry.level = 10;
-                currentTelemetry.gas = 40;
-                currentTelemetry.weight = 2.0;
-                currentTelemetry.moisture = 30;
-                currentTelemetry.temp = 24;
-                showSMS("🧹 Bin Was Emptied & Sanitized by Custodial Staff");
-            }
-
-            syncSliderControls();
-            dispatchStateUpdate(currentTelemetry);
-        }
-
-        function toggleSimulation() {
-            isSimulating = !isSimulating;
-            const btn = document.getElementById('simBtn');
-            if (isSimulating) {
-                btn.innerHTML = "Simulation: ON";
-                btn.style.background = "#34495e";
-                if (!simInterval) simInterval = setInterval(runOrganicAgingSimulationStep, 3500);
-            } else {
-                btn.innerHTML = "Simulation: OFF";
-                btn.style.background = "#95a5a6";
-                if (simInterval) { clearInterval(simInterval); simInterval = null; }
-            }
-        }
-
-        /* Backward Compatibility with your original buttons: manualSet(level, gas, weight) */
-        function manualSet(level, gas, weight) {
-            currentTelemetry.level = Number(level);
-            currentTelemetry.gas = Number(gas);
-            currentTelemetry.weight = Number(weight);
-            currentTelemetry.status = (level > 85 ? "FULL" : level > 50 ? "HALF" : "NORMAL");
-            
-            if (gas > 250) {
-                currentTelemetry.moisture = 80;
-                currentTelemetry.temp = 34;
-            } else if (gas > 100) {
-                currentTelemetry.moisture = 65;
-                currentTelemetry.temp = 29;
-            } else {
-                currentTelemetry.moisture = 30;
-                currentTelemetry.temp = 23;
-            }
-
-            syncSliderControls();
-            dispatchStateUpdate(currentTelemetry);
-        }
-
-        /* Preset Scenarios */
-        function applyWastePreset(type) {
-            switch (type) {
-                case 'meat':
-                    currentTelemetry = { level: 75, gas: 360, weight: 16.5, moisture: 82, temp: 34, status: "CRITICAL" };
-                    agingHourCounter = 28;
-                    break;
-                case 'organic':
-                    currentTelemetry = { level: 60, gas: 190, weight: 12.0, moisture: 75, temp: 30, status: "WARNING" };
-                    agingHourCounter = 14;
-                    break;
-                case 'chemical':
-                    currentTelemetry = { level: 40, gas: 410, weight: 6.8, moisture: 25, temp: 27, status: "CRITICAL" };
-                    agingHourCounter = 0;
-                    break;
-                case 'recycle':
-                    currentTelemetry = { level: 50, gas: 35, weight: 4.2, moisture: 22, temp: 23, status: "NORMAL" };
-                    agingHourCounter = 0;
-                    break;
-                case 'green':
-                    currentTelemetry = { level: 65, gas: 70, weight: 8.5, moisture: 54, temp: 32, status: "NORMAL" };
-                    agingHourCounter = 0;
-                    break;
-                case 'empty':
-                default:
-                    currentTelemetry = { level: 10, gas: 40, weight: 2.0, moisture: 25, temp: 22, status: "NORMAL" };
-                    agingHourCounter = 0;
-                    break;
-            }
-
-            syncSliderControls();
-            dispatchStateUpdate(currentTelemetry);
-        }
-
-        function onManualSlider() {
-            currentTelemetry.level = parseInt(document.getElementById('sliderLevel').value);
-            currentTelemetry.weight = parseFloat(document.getElementById('sliderWeight').value).toFixed(1);
-            currentTelemetry.gas = parseInt(document.getElementById('sliderGas').value);
-            currentTelemetry.moisture = parseInt(document.getElementById('sliderMoisture').value);
-            
-            document.getElementById('lblLevel').innerText = currentTelemetry.level + "%";
-            document.getElementById('lblWeight').innerText = currentTelemetry.weight + " kg";
-            document.getElementById('lblGas').innerText = currentTelemetry.gas + " ppm";
-            document.getElementById('lblMoisture').innerText = currentTelemetry.moisture + "%";
-
-            dispatchStateUpdate(currentTelemetry);
-        }
-
-        function syncSliderControls() {
-            const slLevel = document.getElementById('sliderLevel');
-            const slWeight = document.getElementById('sliderWeight');
-            const slGas = document.getElementById('sliderGas');
-            const slMoisture = document.getElementById('sliderMoisture');
-
-            if (slLevel) slLevel.value = currentTelemetry.level;
-            if (slWeight) slWeight.value = currentTelemetry.weight;
-            if (slGas) slGas.value = currentTelemetry.gas;
-            if (slMoisture) slMoisture.value = currentTelemetry.moisture;
-
-            const l1 = document.getElementById('lblLevel');
-            const l2 = document.getElementById('lblWeight');
-            const l3 = document.getElementById('lblGas');
-            const l4 = document.getElementById('lblMoisture');
-
-            if (l1) l1.innerText = currentTelemetry.level + "%";
-            if (l2) l2.innerText = currentTelemetry.weight + " kg";
-            if (l3) l3.innerText = currentTelemetry.gas + " ppm";
-            if (l4) l4.innerText = currentTelemetry.moisture + "%";
-        }
-
-        /* Instant UI update and background sync */
-        function dispatchStateUpdate(data) {
-            const diagnosis = diagnoseWasteState(data);
-            const enrichedPayload = {
-                level: Number(data.level),
-                gas: Number(data.gas),
-                weight: Number(data.weight),
-                moisture: Number(data.moisture),
-                temp: Number(data.temp),
-                status: data.level > 85 || data.gas > 260 ? "CRITICAL" : data.level > 50 || data.gas > 140 ? "WARNING" : "NORMAL",
-                wasteCategory: diagnosis.profile.name,
-                odourLevel: diagnosis.profile.odourLevel,
-                smellTitle: diagnosis.profile.smellTitle,
-                isHarmful: diagnosis.profile.isHarmful,
-                toxicity: diagnosis.profile.toxicity,
-                urgency: diagnosis.profile.urgency,
-                h2s: diagnosis.h2s,
-                nh3: diagnosis.nh3,
-                ch4: diagnosis.ch4,
-                voc: diagnosis.voc,
-                timestamp: Date.now()
-            };
-
-            // 1. ALWAYS update local UI immediately
-            renderUI(enrichedPayload, diagnosis);
-
-            // 2. Asynchronously sync to Firebase RTDB in background
-            if (firebaseAvailable && db) {
-                db.ref("wastelume").set(enrichedPayload).then(() => {
-                    setFirebaseBadge(true, "Firebase: Live Connected");
-                }).catch(err => {
-                    setFirebaseBadge(false, "Firebase: Permission Denied (Click for fix)");
-                });
-            }
-        }
-
-        function setFirebaseBadge(isOk, text) {
-            const b = document.getElementById("fbBadge");
-            const d = document.getElementById("fbDot");
-            const t = document.getElementById("fbText");
-            if (!b) return;
-            if (isOk) {
-                b.className = "fb-status-badge fb-status-ok";
-                if (d) d.innerText = "🟢";
-                if (t) t.innerText = text;
-            } else {
-                b.className = "fb-status-badge fb-status-warn";
-                if (d) d.innerText = "⚠️";
-                if (t) t.innerText = text;
-            }
-        }
-
-        /* ==========================================================
-           3. UI RENDERING & DIAGNOSTIC VISUALIZATION
-           ========================================================== */
-        let peakGasLogged = 190;
-        let lastAlertTriggerTime = 0;
-
-        function renderUI(d, diagnosisOverride) {
-            const diagnosis = diagnosisOverride || diagnoseWasteState(d);
-            const prof = diagnosis.profile;
-
-            // 1. Core Metrics
-            const elLevel = document.getElementById("level");
-            const elGas = document.getElementById("gas");
-            const elWeight = document.getElementById("weight");
-            const elProgress = document.getElementById("progress");
-
-            if (elLevel) elLevel.innerText = d.level + "%";
-            if (elGas) elGas.innerText = d.gas + " PPM";
-            if (elWeight) elWeight.innerText = d.weight + " KG";
-            if (elProgress) elProgress.style.width = Math.min(100, Math.max(0, d.level)) + "%";
-
-            // Status Styling
-            const statusEl = document.getElementById("status");
-            if (statusEl) {
-                statusEl.innerText = d.status;
-                statusEl.className = "value " + (d.status === "CRITICAL" ? "bad" : d.status === "WARNING" ? "mid" : "good");
-            }
-            
-            const sysDesc = document.getElementById("systemStatusDesc");
-            if (sysDesc) {
-                sysDesc.innerText = d.status === "CRITICAL" ? "Immediate Attention Required" : d.status === "WARNING" ? "Needs attention soon" : "Operational & Balanced";
-            }
-
-            // 2. Waste Classification Intelligence Card
-            const elIcon = document.getElementById("wasteIcon");
-            const elWName = document.getElementById("wasteTypeName");
-            const elWDesc = document.getElementById("wasteTypeDesc");
-            const elConf = document.getElementById("confidenceBadge");
-            const elDecomp = document.getElementById("decompStage");
-
-            if (elIcon) elIcon.innerText = prof.icon;
-            if (elWName) elWName.innerText = prof.name;
-            if (elWDesc) elWDesc.innerText = prof.desc;
-            if (elConf) elConf.innerText = diagnosis.confidence + "% Match";
-            if (elDecomp) {
-                elDecomp.innerText = prof.key === "EMPTY_BIN" ? "Zero Decomposition" : prof.key === "DRY_RECYCLABLE" ? "Inert / Non-Decomposing" : prof.key === "ORGANIC_FOOD" ? "Active Fermentation (Acidic)" : prof.key === "MEAT_PROTEIN" ? "Anaerobic Putrefaction (High Odour)" : "Chemical Off-Gassing";
-            }
-
-            // 3. Odour & Smell Characterization
-            const elSTitle = document.getElementById("smellTitle");
-            const elSDesc = document.getElementById("smellDesc");
-            const elDom = document.getElementById("dominantCompound");
-            const odourBadge = document.getElementById("odourBadge");
-
-            if (elSTitle) elSTitle.innerText = prof.smellTitle;
-            if (elSDesc) elSDesc.innerText = prof.smellDesc;
-            if (elDom) elDom.innerText = prof.dominant;
-            
-            if (odourBadge) {
-                odourBadge.innerText = "Odour: " + prof.odourLevel;
-                odourBadge.className = "badge " + (prof.odourLevel === "VERY HIGH" || prof.odourLevel === "HIGH" ? "badge-danger" : prof.odourLevel === "MEDIUM" ? "badge-warn" : "badge-safe");
-            }
-
-            // 4. Human Health Toxicity & Hazard Card
-            const toxicityBadge = document.getElementById("toxicityBadge");
-            if (toxicityBadge) {
-                toxicityBadge.innerText = prof.toxicity;
-                toxicityBadge.className = "badge " + prof.toxicityBadge;
-            }
-
-            const healthTitle = document.getElementById("healthTitle");
-            if (healthTitle) {
-                healthTitle.innerText = prof.healthTitle;
-                healthTitle.className = prof.isHarmful ? "bad" : prof.toxicityBadge === "badge-warn" ? "mid" : "good";
-            }
-            const elHDesc = document.getElementById("healthDesc");
-            const elAction = document.getElementById("actionRecommendation");
-            if (elHDesc) elHDesc.innerText = prof.healthDesc;
-            if (elAction) elAction.innerText = prof.actionRecommendation;
-
-            // 5. Collection Urgency
-            const urgBadge = document.getElementById("urgencyBadge");
-            if (urgBadge) {
-                urgBadge.innerText = "Dispatch: " + prof.urgency;
-                urgBadge.className = "badge " + prof.urgencyBadge;
-            }
-
-            // 6. Gas Compound Meters
-            const elCH4 = document.getElementById("valCH4");
-            const elH2S = document.getElementById("valH2S");
-            const elNH3 = document.getElementById("valNH3");
-            const elVOC = document.getElementById("valVOC");
-
-            if (elCH4) elCH4.innerText = diagnosis.ch4 + " ppm";
-            if (elH2S) elH2S.innerText = diagnosis.h2s + " ppm";
-            if (elNH3) elNH3.innerText = diagnosis.nh3 + " ppm";
-            if (elVOC) elVOC.innerText = diagnosis.voc + " ppm";
-
-            const bCH4 = document.getElementById("barCH4");
-            const bH2S = document.getElementById("barH2S");
-            const bNH3 = document.getElementById("barNH3");
-            const bVOC = document.getElementById("barVOC");
-
-            if (bCH4) bCH4.style.width = Math.min(100, (diagnosis.ch4 / 150) * 100) + "%";
-            if (bH2S) bH2S.style.width = Math.min(100, (diagnosis.h2s / 25) * 100) + "%";
-            if (bNH3) bNH3.style.width = Math.min(100, (diagnosis.nh3 / 80) * 100) + "%";
-            if (bVOC) bVOC.style.width = Math.min(100, (diagnosis.voc / 250) * 100) + "%";
-
-            // 7. Alerts Indicators
-            const elOdour = document.getElementById("odour");
-            const elLoad = document.getElementById("load");
-            if (elOdour) elOdour.innerText = prof.odourLevel;
-            if (elLoad) elLoad.innerText = d.weight > 22 ? "OVERLOAD" : d.weight > 14 ? "HEAVY" : "NORMAL";
-            
-            let criticalText = "NONE";
-            if (prof.isHarmful) {
-                criticalText = prof.key === "CHEMICAL_HAZARD" ? "CHEMICAL TOXICITY" : "DANGEROUS ODOUR";
-            } else if (d.level > 88) {
-                criticalText = "BIN OVERFLOW";
-            } else if (d.weight > 22) {
-                criticalText = "WEIGHT OVERLOAD";
-            }
-
-            const critBox = document.getElementById("critical");
-            if (critBox) {
-                critBox.innerText = criticalText;
-                critBox.className = "value " + (criticalText !== "NONE" ? "flash-red" : "good");
-            }
-
-            const pMeat = document.getElementById("protocolMeat");
-            const pChem = document.getElementById("protocolChemical");
-            const pOrg = document.getElementById("protocolOrganic");
-            const pSafe = document.getElementById("protocolSafe");
-
-            if (pMeat) pMeat.style.display = prof.key === "MEAT_PROTEIN" ? "block" : "none";
-            if (pChem) pChem.style.display = prof.key === "CHEMICAL_HAZARD" ? "block" : "none";
-            if (pOrg) pOrg.style.display = prof.key === "ORGANIC_FOOD" ? "block" : "none";
-            if (pSafe) pSafe.style.display = !prof.isHarmful && prof.key !== "ORGANIC_FOOD" ? "block" : "none";
-
-            // 8. Compost Tab Telemetry
-            const elMoist = document.getElementById("moisture");
-            const elTemp = document.getElementById("temp");
-            if (elMoist) elMoist.innerText = d.moisture + "%";
-            if (elTemp) elTemp.innerText = d.temp + "°C";
-
-            let compostHealth = "OPTIMAL", compostClass = "good", compostDesc = "Breaking down nicely";
-            if (d.moisture < 45) { compostHealth = "TOO DRY"; compostClass = "mid"; compostDesc = "Low moisture slowing bacteria"; }
-            else if (d.moisture > 78) { compostHealth = "SATURATED"; compostClass = "mid"; compostDesc = "Excess water risking anaerobic rot"; }
-            if (d.temp > 42) { compostHealth = "THERMOPHILIC SPIKE"; compostClass = "mid"; compostDesc = "High heat phase"; }
-            if (prof.isHarmful) { compostHealth = "CONTAMINATED"; compostClass = "bad"; compostDesc = "Hazardous compounds present - do not use as soil fertilizer"; }
-
-            const healthEl = document.getElementById("health");
-            if (healthEl) {
-                healthEl.innerText = compostHealth;
-                healthEl.className = "value " + compostClass;
-            }
-            const elMDesc = document.getElementById("microbialSummary");
-            if (elMDesc) elMDesc.innerText = compostDesc;
-
-            const elCBadge = document.getElementById("compostSuitabilityBadge");
-            const elCText = document.getElementById("compostSuitabilityText");
-            if (elCBadge) {
-                elCBadge.innerText = prof.compostBadge === "badge-safe" ? "Ready for Compost" : "Compost Warning";
-                elCBadge.className = "badge " + prof.compostBadge;
-            }
-            if (elCText) elCText.innerText = prof.compostVerdict;
-
-            // 9. Analytics Updates
-            if (d.gas > peakGasLogged) { peakGasLogged = d.gas; }
-            const elPeak = document.getElementById("analyticsPeakGas");
-            const elDomA = document.getElementById("analyticsDominant");
-            const expEl = document.getElementById("analyticsExposure");
-
-            if (elPeak) elPeak.innerText = peakGasLogged + " PPM";
-            if (elDomA) elDomA.innerText = prof.dominant.split(' ')[0] || "Clean Air";
-            if (expEl) {
-                expEl.innerText = prof.isHarmful ? "UNHEALTHY" : prof.toxicityBadge === "badge-warn" ? "MODERATE" : "SAFE";
-                expEl.className = "value " + (prof.isHarmful ? "bad" : prof.toxicityBadge === "badge-warn" ? "mid" : "good");
-            }
-
-            // Chart update
-            pushChartData(d.level, d.gas);
-
-            // Automated Health SMS Dispatching (debounced every 12 seconds)
-            const now = Date.now();
-            if (now - lastAlertTriggerTime > 12000) {
-                if (prof.key === "CHEMICAL_HAZARD") {
-                    showSMS("🚨 [CRITICAL HAZARD] Chemical Vapors Detected! Inhalation danger - dispatch hazmat team.");
-                    lastAlertTriggerTime = now;
-                } else if (prof.key === "MEAT_PROTEIN" && d.gas > 280) {
-                    showSMS("⚠ [URGENT DISPATCH] Toxic Rotten Meat (H₂S) Stench. High biohazard - collect immediately.");
-                    lastAlertTriggerTime = now;
-                } else if (d.level > 90) {
-                    showSMS("🚨 [OVERFLOW ALERT] Dustbin is 90%+ Full. Routine collection requested.");
-                    lastAlertTriggerTime = now;
+                setFirebaseBadge(false, "Firebase: Sensor Data Unavailable");
+                lastLiveTelemetry = null;
+                if (dataMode !== "simulation") {
+                    dataMode = "unavailable";
+                    renderUI(normalizeTelemetry(null), "unavailable");
                 }
             }
-        }
-
-        /* ==========================================================
-           4. FIREBASE CONFIGURATION & FAILSAFE REALTIME LISTENER
-           ========================================================== */
-        const firebaseConfig = {
-            apiKey: "AIzaSyCfS98c3xLnrT50xz9CxNedKLgpkweKE0U",
-            authDomain: "wastelume-31f7c.firebaseapp.com",
-            databaseURL: "https://wastelume-31f7c-default-rtdb.asia-southeast1.firebasedatabase.app",
-            projectId: "wastelume-31f7c"
-        };
-
-        let db = null;
-        let firebaseAvailable = false;
-
-        try {
-            if (typeof firebase !== 'undefined') {
-                firebase.initializeApp(firebaseConfig);
-                db = firebase.database();
-                firebaseAvailable = true;
-                setFirebaseBadge(false, "Connecting to Firebase...");
-
-                db.ref("wastelume").on("value", snap => {
-                    const data = snap.val();
-                    if (data) {
-                        setFirebaseBadge(true, "Firebase: Live Connected");
-                        currentTelemetry = {
-                            level: data.level !== undefined ? data.level : 0,
-                            gas: data.gas !== undefined ? data.gas : 0,
-                            weight: data.weight !== undefined ? data.weight : 0,
-                            moisture: data.moisture !== undefined ? data.moisture : 35,
-                            temp: data.temp !== undefined ? data.temp : 24,
-                            status: data.status || "NORMAL"
-                        };
-                        syncSliderControls();
-                        renderUI(currentTelemetry);
-                    }
-                }, error => {
-                    setFirebaseBadge(false, "Firebase: Permission Denied (Click for fix)");
-                });
-            } else {
-                setFirebaseBadge(false, "Local Mode (No Firebase SDK)");
+        }, error => {
+            setFirebaseBadge(false, "Firebase: Read Error (Check Access)");
+            lastLiveTelemetry = null;
+            if (dataMode !== "simulation") {
+                dataMode = "unavailable";
+                renderUI(normalizeTelemetry(null), "unavailable");
             }
-        } catch (e) {
-            setFirebaseBadge(false, "Local Mode (Offline)");
-        }
+        });
+    } else {
+        setFirebaseBadge(false, "Firebase SDK Unavailable");
+    }
+} catch (e) {
+    setFirebaseBadge(false, "Firebase Offline");
+}
 
-        /* ==========================================================
-           5. MULTI-SERIES CHART.JS ANALYTICS
-           ========================================================== */
-        let labels = [];
-        let fillData = [];
-        let gasData = [];
-        let analyticsChart = null;
+/* ==========================================================
+   5. MULTI-SERIES CHART.JS ANALYTICS
+   ========================================================== */
+let labels = [];
+let fillData = [];
+let gasData = [];
+let analyticsChart = null;
 
-        function initChartSafe() {
-            if (analyticsChart) return;
-            const chartCanvas = document.getElementById('chart');
-            if (!chartCanvas || typeof Chart === 'undefined') return;
+function resetChartData() {
+    labels.length = 0;
+    fillData.length = 0;
+    gasData.length = 0;
+    if (analyticsChart) {
+        analyticsChart.update();
+    }
+}
 
-            try {
-                const chartCtx = chartCanvas.getContext('2d');
-                analyticsChart = new Chart(chartCtx, {
-                    type: 'line',
-                    data: {
-                        labels: labels,
-                        datasets: [
-                            {
-                                label: 'Fill Volume (%)',
-                                data: fillData,
-                                borderColor: '#00b894',
-                                backgroundColor: 'rgba(0,184,148,0.12)',
-                                fill: true,
-                                tension: 0.35,
-                                yAxisID: 'y'
-                            },
-                            {
-                                label: 'Gas Level (PPM)',
-                                data: gasData,
-                                borderColor: '#e74c3c',
-                                backgroundColor: 'rgba(231,76,60,0.06)',
-                                fill: true,
-                                tension: 0.35,
-                                yAxisID: 'y1'
-                            }
-                        ]
+function initChartSafe() {
+    if (analyticsChart) return;
+    const chartCanvas = document.getElementById("chart");
+    if (!chartCanvas || typeof Chart === "undefined") return;
+
+    try {
+        const chartCtx = chartCanvas.getContext("2d");
+        analyticsChart = new Chart(chartCtx, {
+            type: "line",
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: "Fill Level (%)",
+                        data: fillData,
+                        borderColor: "#00b894",
+                        backgroundColor: "rgba(0,184,148,0.12)",
+                        fill: true,
+                        tension: 0.35,
+                        yAxisID: "y"
                     },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        interaction: { mode: 'index', intersect: false },
-                        scales: {
-                            x: { grid: { display: false } },
-                            y: {
-                                type: 'linear', display: true, position: 'left',
-                                title: { display: true, text: 'Fill %' },
-                                min: 0, max: 100
-                            },
-                            y1: {
-                                type: 'linear', display: true, position: 'right',
-                                title: { display: true, text: 'Gas PPM' },
-                                min: 0, max: 500,
-                                grid: { drawOnChartArea: false }
-                            }
-                        }
+                    {
+                        label: "MQ-135 Reading",
+                        data: gasData,
+                        borderColor: "#e74c3c",
+                        backgroundColor: "rgba(231,76,60,0.06)",
+                        fill: true,
+                        tension: 0.35,
+                        yAxisID: "y1"
                     }
-                });
-            } catch (err) {
-                console.warn("Chart.js initialization notice:", err);
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: "index", intersect: false },
+                scales: {
+                    x: { grid: { display: false } },
+                    y: {
+                        type: "linear", display: true, position: "left",
+                        title: { display: true, text: "Fill %" },
+                        min: 0, max: 100
+                    },
+                    y1: {
+                        type: "linear", display: true, position: "right",
+                        title: { display: true, text: "MQ-135 Reading" },
+                        min: 0, suggestedMax: 600,
+                        grid: { drawOnChartArea: false }
+                    }
+                }
             }
-        }
+        });
+    } catch (err) {
+        console.warn("Chart.js initialization notice:", err);
+    }
+}
 
-        function pushChartData(level, gas) {
-            if (!analyticsChart) initChartSafe();
-            if (!analyticsChart) return;
+function pushChartData(level, gas) {
+    if (!analyticsChart) initChartSafe();
+    if (!analyticsChart) return;
 
-            if (labels.length > 18) {
-                labels.shift();
-                fillData.shift();
-                gasData.shift();
-            }
-            labels.push(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-            fillData.push(level);
-            gasData.push(gas);
-            analyticsChart.update();
-        }
+    if (labels.length > 18) {
+        labels.shift();
+        fillData.shift();
+        gasData.shift();
+    }
+    labels.push(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+    fillData.push(level);
+    gasData.push(gas);
+    analyticsChart.update();
+}
 
-        /* ==========================================================
-           6. NOTIFICATION & TAB LOGIC
-           ========================================================== */
-        function showSMS(message) {
-            const box = document.getElementById("smsBox");
-            if (!box) return;
-            document.getElementById("smsText").innerText = message;
-            document.getElementById("smsTime").innerText = new Date().toLocaleTimeString();
-            box.style.display = "block";
-            box.style.opacity = "1";
-            box.style.transform = "translateX(0)";
-            setTimeout(() => {
-                box.style.opacity = "0";
-                box.style.transform = "translateX(120%)";
-                setTimeout(() => { box.style.display = "none"; }, 400);
-            }, 4500);
-        }
+/* ==========================================================
+   6. NOTIFICATION & TAB LOGIC
+   ========================================================== */
+function showSMS(message) {
+    const box = document.getElementById("smsBox");
+    if (!box) return;
+    document.getElementById("smsText").innerText = message;
+    document.getElementById("smsTime").innerText = new Date().toLocaleTimeString();
+    box.style.display = "block";
+    box.style.opacity = "1";
+    box.style.transform = "translateX(0)";
+    setTimeout(() => {
+        box.style.opacity = "0";
+        box.style.transform = "translateX(120%)";
+        setTimeout(() => { box.style.display = "none"; }, 400);
+    }, 4500);
+}
 
-        function triggerManualDispatchAlert() {
-            const diag = diagnoseWasteState(currentTelemetry);
-            showSMS(`🚨 [MANUAL DISPATCH] Custodial team dispatched for ${diag.profile.name} (${currentTelemetry.level}% Full).`);
-        }
+function triggerManualDispatchAlert() {
+    if (dataMode === "unavailable") {
+        showSMS("📡 Sensor Data Unavailable: Connect live hardware or activate Simulation Mode to preview alert notifications.");
+        return;
+    }
+    const activeData = dataMode === "simulation" ? simTelemetry : lastLiveTelemetry;
+    const evalResult = evaluateSensorStatus(normalizeTelemetry(activeData));
+    const prefix = dataMode === "simulation" ? "[SIMULATION] " : "";
+    showSMS(`${prefix}🔔 System State: ${evalResult.systemState} — ${evalResult.envDesc}`);
+}
 
-        function enterApp() {
-            const intro = document.getElementById("intro-page");
-            const app = document.getElementById("main-app");
+function enterApp() {
+    const intro = document.getElementById("intro-page");
+    const app = document.getElementById("main-app");
 
-            if (intro) intro.style.display = "none";
-            if (app) {
-                app.style.display = "block";
-                app.style.opacity = "1";
-            }
+    if (intro) intro.style.display = "none";
+    if (app) {
+        app.style.display = "block";
+        app.style.opacity = "1";
+    }
 
-            initChartSafe();
-            applyWastePreset('organic');
+    initChartSafe();
 
-            if (isSimulating && !simInterval) {
-                simInterval = setInterval(runOrganicAgingSimulationStep, 3500);
-            }
-        }
+    if (lastLiveTelemetry && hasAnyCoreSensor(lastLiveTelemetry)) {
+        dataMode = "live";
+        renderUI(lastLiveTelemetry, "live");
+    } else {
+        dataMode = "unavailable";
+        renderUI(normalizeTelemetry(null), "unavailable");
+    }
+}
 
-        function showPage(pageId) {
-            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-            document.querySelectorAll('nav button').forEach(b => b.classList.remove('nav-active'));
-            
-            const targetPage = document.getElementById(pageId);
-            const targetNav = document.getElementById('nav-' + pageId) || document.querySelector(`nav button[onclick*="${pageId}"]`);
-            if (targetPage) targetPage.classList.add('active');
-            if (targetNav) targetNav.classList.add('nav-active');
+function showPage(pageId) {
+    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll("nav button").forEach(b => b.classList.remove("nav-active"));
 
-            if (pageId === 'analytics') {
-                setTimeout(() => {
-                    if (analyticsChart) analyticsChart.resize();
-                    else initChartSafe();
-                }, 50);
-            }
-        }
+    const targetPage = document.getElementById(pageId);
+    const targetNav = document.getElementById("nav-" + pageId) || document.querySelector(`nav button[onclick*="${pageId}"]`);
+    if (targetPage) targetPage.classList.add("active");
+    if (targetNav) targetNav.classList.add("nav-active");
 
-        function openFirebaseGuide() {
-            const m = document.getElementById("firebaseModal");
-            if (m) m.style.display = "flex";
-        }
-        function closeFirebaseGuide() {
-            const m = document.getElementById("firebaseModal");
-            if (m) m.style.display = "none";
-        }
+    if (pageId === "analytics") {
+        setTimeout(() => {
+            if (analyticsChart) analyticsChart.resize();
+            else initChartSafe();
+        }, 50);
+    }
+}
 
-        /* ==========================================================
-           7. FLOATING ECO PARTICLES SYSTEM
-           ========================================================== */
-        const particleContainer = document.getElementById('particle-container');
-        const particleIcons = ['🍃', '🌿', '♻️', '🍂', '🌱', '🍎', '📦'];
-        
-        function createParticle() {
-            if (!particleContainer) return;
-            const part = document.createElement('div');
-            part.innerHTML = particleIcons[Math.floor(Math.random() * particleIcons.length)];
-            part.style.position = 'fixed';
-            part.style.left = Math.random() * 100 + 'vw';
-            part.style.top = '-60px';
-            part.style.fontSize = (Math.random() * 20 + 22) + 'px';
-            part.style.opacity = '0.65';
-            part.style.pointerEvents = 'none';
-            particleContainer.appendChild(part);
+function openFirebaseGuide() {
+    const m = document.getElementById("firebaseModal");
+    if (m) m.style.display = "flex";
+}
+function closeFirebaseGuide() {
+    const m = document.getElementById("firebaseModal");
+    if (m) m.style.display = "none";
+}
 
-            if (typeof gsap !== 'undefined' && gsap.to) {
-                gsap.to(part, {
-                    y: window.innerHeight + 80,
-                    x: "+=" + (Math.random() * 160 - 80),
-                    rotation: Math.random() * 360,
-                    duration: Math.random() * 7 + 6,
-                    ease: "none",
-                    onComplete: () => part.remove()
-                });
-            } else {
-                setTimeout(() => part.remove(), 8000);
-            }
-        }
-        setInterval(createParticle, 1200);
+/* ==========================================================
+   7. FLOATING ECO PARTICLES SYSTEM
+   ========================================================== */
+const particleContainer = document.getElementById("particle-container");
+const particleIcons = ["🍃", "🌿", "♻️", "🍂", "🌱", "📦"];
 
-        /* ==========================================================
-           8. IMMEDIATE INITIALIZATION ON PAGE LOAD (No More Zeros!)
-           ========================================================== */
-        // Run immediately so the dashboard is NEVER blank or zero!
-        renderUI(currentTelemetry);
-        syncSliderControls();
+function createParticle() {
+    if (!particleContainer) return;
+    const part = document.createElement("div");
+    part.innerHTML = particleIcons[Math.floor(Math.random() * particleIcons.length)];
+    part.style.position = "fixed";
+    part.style.left = Math.random() * 100 + "vw";
+    part.style.top = "-60px";
+    part.style.fontSize = (Math.random() * 20 + 22) + "px";
+    part.style.opacity = "0.65";
+    part.style.pointerEvents = "none";
+    particleContainer.appendChild(part);
+
+    if (typeof gsap !== "undefined" && gsap.to) {
+        gsap.to(part, {
+            y: window.innerHeight + 80,
+            x: "+=" + (Math.random() * 160 - 80),
+            rotation: Math.random() * 360,
+            duration: Math.random() * 7 + 6,
+            ease: "none",
+            onComplete: () => part.remove()
+        });
+    } else {
+        setTimeout(() => part.remove(), 8000);
+    }
+}
+setInterval(createParticle, 1200);
+
+/* ==========================================================
+   8. INITIALIZE HONEST DEFAULT STATE
+   ========================================================== */
+syncSliderControls();
+renderUI(normalizeTelemetry(null), "unavailable");

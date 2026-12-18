@@ -135,10 +135,66 @@
             color: #27ae60; border: 1px solid rgba(46, 204, 113, 0.4);
             display: inline-flex; align-items: center; gap: 6px;
         }
+        .live-badge.is-sim {
+            background: rgba(243, 156, 18, 0.16);
+            color: #b76006;
+            border-color: rgba(243, 156, 18, 0.55);
+        }
+        .live-badge.is-off {
+            background: rgba(127, 140, 141, 0.16);
+            color: #4a5568;
+            border-color: rgba(127, 140, 141, 0.4);
+        }
         .live-dot {
             width: 8px; height: 8px; border-radius: 50%; background: #27ae60;
             animation: pulseDot 1.5s infinite;
         }
+        .live-badge.is-sim .live-dot { background: #f39c12; }
+        .live-badge.is-off .live-dot { background: #7f8c8d; animation: none; }
+
+        /* Mode Indicator Banner (Live vs Simulation) */
+        .mode-banner {
+            max-width: 1220px;
+            margin: 0 auto 8px;
+            padding: 12px 20px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-size: 0.9rem;
+            font-weight: 700;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.05);
+            backdrop-filter: blur(12px);
+        }
+        .mode-banner-sim {
+            background: rgba(254, 243, 199, 0.92);
+            color: #92400e;
+            border: 1px solid #f59e0b;
+        }
+        .mode-banner-live {
+            background: rgba(209, 250, 229, 0.88);
+            color: #065f46;
+            border: 1px solid #10b981;
+        }
+        .mode-banner-off {
+            background: rgba(241, 245, 249, 0.9);
+            color: #334155;
+            border: 1px solid #cbd5e1;
+        }
+        .mode-switch-btn {
+            padding: 7px 14px;
+            border-radius: 20px;
+            border: none;
+            background: var(--primary-green);
+            color: white;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .mode-switch-btn:hover { background: var(--primary-dark); transform: translateY(-1px); }
         @keyframes pulseDot { 0% { opacity: 1; transform: scale(1); } 50% { opacity: 0.3; transform: scale(1.3); } 100% { opacity: 1; } }
 
         .fb-status-badge {
@@ -199,6 +255,13 @@
         .mid { color: var(--warn-color); }
         .bad { color: var(--danger-color); }
         .toxic { color: var(--toxic-color); }
+        .unavailable {
+            color: #64748b !important;
+            font-size: 1.05rem !important;
+            font-weight: 700 !important;
+            line-height: 1.35 !important;
+            padding: 10px 0 6px;
+        }
 
         /* Waste & Odour Intelligence Cards */
         .intel-grid {
@@ -403,6 +466,7 @@
             .card { padding: 20px; }
             .value { font-size: 32px; }
             .page { padding: 15px; }
+            .mode-banner { margin: 0 15px 8px; font-size: 0.84rem; }
             #analytics canvas { height: 260px !important; }
             .btn-group button { width: 100%; justify-content: center; }
             .sms-notification { width: 92%; right: 4%; top: 15px; }
